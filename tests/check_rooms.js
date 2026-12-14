@@ -1,4 +1,4 @@
-// Checks Nexus's rooms (from 0.5): each of the fourteen opens, names itself in the window's title and opens at its top; every key in
+// Checks Lares' rooms (from 0.5): each of the fourteen opens, names itself in the window's title and opens at its top; every key in
 // it answers (a notice, a change of what it shows, a move to its part, another room, the door, Display or About); nothing spills
 // sideways at four widths, by day and by night; Home's keys lead to their rooms; Settings' choices are real and kept; Display stays
 // open while its choices are pressed; a switch's name turns it (from 0.6); the Guide's parts under their divider tabs (from 0.9);
@@ -28,11 +28,11 @@ const NAMES = { backups: 'Backups', files: 'Files and sync', storage: 'Storage',
     const s = await state();
     const has = await p.evaluate(() => ({ ex: !!document.querySelector('#room [data-a="ex"]'), back: !!document.querySelector('#room .rv-back [data-a="home"]'),
       panels: document.querySelectorAll('#room .panel').length }));
-    ok(s.room === r && s.shown && s.h1 === NAMES[r] && s.title === NAMES[r] + ' · Nexus' && s.y === 0, 'room ' + r + ' opens at its top, its name in the title', s);
+    ok(s.room === r && s.shown && s.h1 === NAMES[r] && s.title === NAMES[r] + ' · Lares' && s.y === 0, 'room ' + r + ' opens at its top, its name in the title', s);
     ok(has.back && has.panels >= 1 && (r === 'guide' || r === 'settings' ? !has.ex : has.ex), 'room ' + r + ': ' + has.panels + ' panels, a way home' + (r === 'guide' || r === 'settings' ? ', no mark (real)' : ', the mark Example home'), has);
   }
   await go('home'); await sleep(150);
-  ok((await state()).title === 'Nexus', 'Home: the title is the name alone');
+  ok((await state()).title === 'Lares', 'Home: the title is the name alone');
   ok(await p.evaluate(() => { const t = document.getElementById('toast'); return t.getAttribute('role') === 'status' && t.getAttribute('aria-live') === 'polite'; }), 'the notice is read out (role status, polite)');
 
   // 2. every key in every room answers
@@ -166,14 +166,15 @@ const NAMES = { backups: 'Backups', files: 'Files and sync', storage: 'Storage',
 
   // 6. Settings is real: its choices are the app's own, kept from one start to the next, and it can forget them
   await go('settings'); await sleep(100);
+  // 0.11: the app has one name, Lares (her words, 14 December 2026): no name to choose, in Settings or in Display
+  ok(await p.evaluate(() => !document.querySelector('#room [data-k="name"], #mName, #pvName') && document.title === 'Settings · Lares' && document.getElementById('word').textContent === 'LARES' && !/Arx/.test(document.getElementById('menu').textContent + document.getElementById('room').textContent)), 'one name, Lares: none to choose in Settings or in Display');
   await p.click('#room [data-a="st"][data-k="mode"][data-v="night"]'); await sleep(80);
   await p.click('#room [data-a="st"][data-k="door"][data-v="vault"]'); await sleep(80);
-  await p.click('#room [data-a="st"][data-k="name"][data-v="Arx"]'); await sleep(80);
   await p.click('#room #sPal .sw[data-v="garnet"]'); await sleep(80);
   const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('nexus-preview-2') || '{}'));
   ok(await p.evaluate(() => document.documentElement.getAttribute('data-mode') === 'night' && document.documentElement.getAttribute('data-pal') === 'garnet'), 'Settings: Night and Garnet take effect at once');
-  ok(kept.mode === 'night' && kept.door === 'vault' && kept.name === 'Arx' && kept.pal === 'garnet', 'Settings: the choices are kept on this device', kept);
-  ok(await p.evaluate(() => document.title === 'Settings · Arx' && document.querySelector('#room [data-a="st"][data-k="door"][data-v="vault"]').getAttribute('aria-pressed') === 'true'), 'Settings stays current (its keys, and the title with the new name)');
+  ok(kept.mode === 'night' && kept.door === 'vault' && kept.name === undefined && kept.pal === 'garnet', 'Settings: the choices are kept on this device', kept);
+  ok(await p.evaluate(() => document.title === 'Settings · Lares' && document.querySelector('#room [data-a="st"][data-k="door"][data-v="vault"]').getAttribute('aria-pressed') === 'true'), 'Settings stays current (its keys, and the title)');
   await p.click('#room [data-snd-on="0"]'); await sleep(80);
   ok(await p.evaluate(() => document.querySelector('#room [data-snd-on="0"]').getAttribute('aria-pressed') === 'true' && JSON.parse(localStorage.getItem('nexus_sound_2') || '{}').on === false), 'Settings: Sound Off is the sound module\'s own');
   await p.click('#room [data-a="display"]'); await sleep(150);
@@ -184,7 +185,8 @@ const NAMES = { backups: 'Backups', files: 'Files and sync', storage: 'Storage',
   const shut = [];
   for (const s of dsel) { await p.click(s, { timeout: 5000 }).catch(() => shut.push('could not press ' + s)); await sleep(60);
     if (!(await p.evaluate(() => document.getElementById('menu').classList.contains('on')))) { shut.push(s); await p.evaluate(() => document.getElementById('menu').classList.add('on')); } }
-  ok(dsel.length >= 25 && !shut.length, 'Display: stays open while each of its ' + dsel.length + ' choices is pressed', shut);
+  // 0.11: 23 choices, since the three names (Nexus, Arx, Lares) left Display with the one name, Lares
+  ok(dsel.length >= 23 && !shut.length, 'Display: stays open while each of its ' + dsel.length + ' choices is pressed', shut);
   await p.focus('#mMode button[data-v="day"]'); await p.keyboard.press('Enter'); await sleep(150);
   ok(await p.evaluate(() => { const a = document.activeElement; return document.getElementById('menu').classList.contains('on') && !!a && a.parentNode.id === 'mMode' && a.getAttribute('data-v') === 'day' && window.__nx.st.mode === 'day'; }), 'Display: a choice pressed by the keyboard keeps the focus');
   await p.click('#rvH'); await sleep(120);
@@ -193,8 +195,8 @@ const NAMES = { backups: 'Backups', files: 'Files and sync', storage: 'Storage',
   await p.click('#room [data-a="forget"]'); await sleep(80);
   ok(await p.evaluate(() => /Press again/.test(document.querySelector('#room [data-a="forget"]').textContent) && !!localStorage.getItem('nexus-preview-2')), 'Settings: Forget asks to be pressed again, and forgets nothing yet');
   await Promise.all([p.waitForEvent('load', { timeout: 8000 }).catch(() => null), p.click('#room [data-a="forget"]')]); await sleep(1800); await noDoor();
-  const after = await p.evaluate(() => ({ pal: window.__nx.st.pal, mode: window.__nx.st.mode, name: window.__nx.st.name, snd: localStorage.getItem('nexus_sound_2') }));
-  ok(after.pal === 'lapis' && after.mode === 'day' && after.name === 'Nexus', 'Settings: pressed again, every choice kept here is forgotten and Nexus starts as it first was', after);
+  const after = await p.evaluate(() => ({ pal: window.__nx.st.pal, mode: window.__nx.st.mode, title: document.title, snd: localStorage.getItem('nexus_sound_2') }));
+  ok(after.pal === 'lapis' && after.mode === 'day' && after.title === 'Lares', 'Settings: pressed again, every choice kept here is forgotten and Lares starts as it first was', after);
 
   // 7. nothing spills sideways, at four widths, by day and by night: not the page, and nothing out of its panel
   for (const mode of ['day', 'night']) for (const w of [1440, 1000, 760, 390]) {

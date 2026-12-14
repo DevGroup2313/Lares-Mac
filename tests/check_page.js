@@ -1,4 +1,4 @@
-// Checks Nexus's page: no errors; the side folds and comes back (kept across a new start); the top fold; About; Help; the narrow widths.
+// Checks Lares' page: no errors; the side folds and comes back (kept across a new start); the top fold; About; Help; the narrow widths.
 const pw = require('playwright');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const URL_ = process.argv[2], OUT = process.argv[3] || require('os').tmpdir() + '/nx_';

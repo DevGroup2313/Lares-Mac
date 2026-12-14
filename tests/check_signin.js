@@ -1,11 +1,11 @@
-// Checks Nexus's sign-in, its people and their levels (from 0.8): the first start (You: make Nexus yours, or look around first); the ten
+// Checks Lares' sign-in, its people and their levels (from 0.8): the first start (You: make Lares yours, or look around first); the ten
 // words, shown once and two of them asked back; what is kept (neither the passkey nor the words in the clear; the rounds; the sealed data
 // key; the household's list signed with the owner's key, checked here with the browser's own WebCrypto); Lock now; a wrong passkey; adding
 // people from People, at each level, with a passkey of their own or straight away; each one's first passkey; the rooms each level reaches;
 // each person's own look, sealed in their own space; a forgotten passkey and the ten words; switching person; the owner's hand on levels,
-// on starting a space again and on removing someone; a list changed outside Nexus, and one signed with another key; five wrong passkeys and
+// on starting a space again and on removing someone; a list changed outside Lares, and one signed with another key; five wrong passkeys and
 // the half minute's wait, and the lock after time away (both with the page's clock run forward); no errors; nothing asked of anywhere else.
-// From 0.10: the ten words checked one by one (a count told; a word not among Nexus's named by its number, with the nearest; the words
+// From 0.10: the ten words checked one by one (a count told; a word not among Lares' named by its number, with the nearest; the words
 // kept in the field after a refusal; a British spelling read as the list's own), and the Caps Lock note under the passkey fields, by day
 // and by night in each of the six palettes, each look its own, its words at 4.5 to 1 or more.
 // Its household is invented: Ora (the owner), Bram, Cleo and Ida.
@@ -79,17 +79,17 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   p.on('request', r => asked.push(r.url()));
   await p.goto(URL_); await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await p.reload(); await ready(p); await sleep(600);
 
-  // 1. the first start: one star, You, to make Nexus yours; or a look around first, with no one in and nothing sealed
-  ok(JSON.stringify(await stars(p)) === '[["You","Make Nexus yours"]]', 'the first start: one star, You, make Nexus yours', await stars(p));
+  // 1. the first start: one star, You, to make Lares yours; or a look around first, with no one in and nothing sealed
+  ok(JSON.stringify(await stars(p)) === '[["You","Make Lares yours"]]', 'the first start: one star, You, make Lares yours', await stars(p));
   ok(await p.evaluate(() => window.isSecureContext && !!(window.crypto && crypto.subtle)), 'the page is a secure context, with the browser\'s WebCrypto');
-  await star(p, 'You'); ok(await card(p, /Make Nexus yours/), 'You: the first card stands in the door, in the place of its keys');
+  await star(p, 'You'); ok(await card(p, /Make Lares yours/), 'You: the first card stands in the door, in the place of its keys');
   await p.click('#sgCard [data-sg="later"]'); ok(await doorGone(p) && (await inNow(p)) === null, 'Not now: look around first. In, with no one signed in');
   ok(!Object.keys(await kept(p)).some(k => k.startsWith('nexus-signin')), 'nothing of the sign-in is kept before a household is made');
   await p.reload(); await ready(p); await sleep(500);
   ok(!(await p.evaluate(() => document.getElementById('introDoor').hidden)), 'the next start, the door again');
 
-  // 2. making Nexus hers: the name, the passkey twice, the ten words, two of them asked back
-  await star(p, 'You'); await card(p, /Make Nexus yours/);
+  // 2. making Lares hers: the name, the passkey twice, the ten words, two of them asked back
+  await star(p, 'You'); await card(p, /Make Lares yours/);
   await p.fill('#sgCard [name=name]', 'Ora'); await p.fill('#sgCard [name=p1]', 'short'); await p.fill('#sgCard [name=p2]', 'short'); await p.click('#sgCard button[type=submit]');
   ok(await refused(p, /eight characters/), 'a passkey under eight characters is refused');
   await p.fill('#sgCard [name=p1]', 'ora-passkey-1'); await p.fill('#sgCard [name=p2]', 'ora-passkey-2'); await p.click('#sgCard button[type=submit]');
@@ -130,7 +130,7 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   await p.fill('#sgCard [name=p]', 'not-her-passkey'); await p.click('#sgCard button[type=submit]');
   ok(await refused(p, /does not open/), 'a wrong passkey is refused');
   await p.fill('#sgCard [name=p]', 'ora-passkey-1'); await p.keyboard.press('Enter');
-  ok(await doorGone(p) && (await inNow(p)) === 'owner', 'her passkey opens Nexus');
+  ok(await doorGone(p) && (await inNow(p)) === 'owner', 'her passkey opens Lares');
 
   // 5. the switch that opened straight to Home: with a household the door stands at every start, and the switch is gone from Settings
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('nexus-preview-2') || '{}'); s.doorSkip = true; localStorage.setItem('nexus-preview-2', JSON.stringify(s)); });
@@ -226,7 +226,7 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   ok(await refused(p, /^That is 11 words: the phrase has ten\.$/), 'eleven words: told by their count', await said2(p));
   const mis = bramWords[3].slice(0, -1) + 'q', typedMis = bramWords.map((w, i) => i === 3 ? mis : w).join(' ');
   await p.fill('#sgCard [name=ph]', typedMis); await p.click('#sgCard button[type=submit]'); await settled(p);
-  ok(new RegExp('^Word 4, \u201c' + mis + '\u201d, is not one of the words Nexus gives \\(did you mean \u201c[a-z]+\u201d\\?\\)\\. Nothing was changed\\.$').test(await said2(p)),
+  ok(new RegExp('^Word 4, \u201c' + mis + '\u201d, is not one of the words Lares gives \\(did you mean \u201c[a-z]+\u201d\\?\\)\\. Nothing was changed\\.$').test(await said2(p)),
     'a misspelt word: named by its number, with the nearest word, and nothing changed', await said2(p));
   ok((await phNow()) === typedMis, 'the words stay in the field after the refusal, so that one word can be put right');
   ok(/bad/.test(await p.getAttribute('#sgCard .sg-msg', 'class')), 'said as a refusal, in its garnet ink');
@@ -285,12 +285,12 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   L2 = await p.evaluate(() => JSON.parse(localStorage.getItem('nexus-signin-people'))); all = await kept(p);
   ok(L2.list.map(q => q.name).join() === 'Ora,Bram,Cleo,Eli' && !all['nexus-signin-lock@' + idaId], 'Ida removed, with what her space held', L2.list.map(q => q.name));
 
-  // 11. a list changed outside Nexus; then one signed with another key
+  // 11. a list changed outside Lares; then one signed with another key
   await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('nexus-signin-people')); o.list[2].lvl = 'all'; localStorage.setItem('nexus-signin-people', JSON.stringify(o)); sessionStorage.clear(); });
   await p.reload(); await ready(p); await sleep(800);
-  ok(JSON.stringify((await stars(p)).map(x => x[0])) === '["Ora","Someone else"]', 'a list changed outside Nexus: only the owner stands on the door', await stars(p));
+  ok(JSON.stringify((await stars(p)).map(x => x[0])) === '["Ora","Someone else"]', 'a list changed outside Lares: only the owner stands on the door', await stars(p));
   await passkey(p, 'Ora', 'ora-passkey-1'); await p.evaluate(() => window.__nx.room('people')); await sleep(400);
-  ok(/Changed outside Nexus/.test(await p.textContent('#rv-household')), 'People tells the owner, with a key to sign it again');
+  ok(/Changed outside Lares/.test(await p.textContent('#rv-household')), 'People tells the owner, with a key to sign it again');
   await p.click('#rv-household [data-a="sgResign"]'); await sleep(1500);
   ok((await stars(p)).length === 5 && !(await p.evaluate(() => window.__sg.state().bad)), 'signed again by her: Bram, Cleo and Eli are back on the door');
   await p.evaluate(async () => { const o = JSON.parse(localStorage.getItem('nexus-signin-people')), s = crypto.subtle;
@@ -335,9 +335,9 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   ok(await passkey(q, 'Ora', 'ora-passkey-1'), 'meanwhile Ora goes in: the wait is Cleo\'s alone');
   await q.clock.fastForward(14 * 60 * 1000); await sleep(2500);
   ok((await inNow(q)) === 'owner', 'after 14 minutes away, Ora is still in');
-  ok(await restarted(q, () => q.clock.fastForward(2 * 60 * 1000)), 'after 16 minutes away, Nexus locks itself (the page starts again)');
+  ok(await restarted(q, () => q.clock.fastForward(2 * 60 * 1000)), 'after 16 minutes away, Lares locks itself (the page starts again)');
   ok((await inNow(q)) === null && await waitFor(q, () => document.querySelector('#sgCard [name=p]') && /Ora/.test(document.querySelector('#sgCard .sg-head b').textContent)), 'no one is in, and the door asks Ora for her passkey');
-  ok(await said(q, /locked itself after time away/), 'and says Nexus locked itself after time away');
+  ok(await said(q, /locked itself after time away/), 'and says Lares locked itself after time away');
   await q.fill('#sgCard [name=p]', 'ora-passkey-1'); await q.click('#sgCard button[type=submit]'); await doorGone(q);
   await q.click('#sgKey'); await sleep(250); await q.click('#sgMenu [data-sgm="idle"][data-v="5"]'); await sleep(300); await q.keyboard.press('Escape');
   ok(await restarted(q, () => q.clock.fastForward(6 * 60 * 1000)), 'with 5 minutes chosen, she is locked out after 6 minutes away');

@@ -4,4 +4,4 @@ dist/
 *.app/
 __pycache__/
 selftest.json
-nexus.log
+lares.log

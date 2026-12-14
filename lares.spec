@@ -1,14 +1,14 @@
-# NEXUS  |  Copyright (c) 2026 Yannie D. Forest. All rights reserved.
+# LARES  |  Copyright (c) 2026 Yannie D. Forest. All rights reserved.
 # NO LICENCE IS GRANTED. No copying, adaptation, redistribution, reverse
 # engineering or commercial use without the author's written permission.
 # See LICENCE.txt.
 # -*- mode: python ; coding: utf-8 -*-
 #
-# Nexus for Mac: the recipe PyInstaller follows to make Nexus.app.
+# Lares for Mac: the recipe PyInstaller follows to make Lares.app.
 # The cloud build (.github/workflows/build-mac.yml) runs it; you do not.
 #
-# The app is nexus_app.py (a small server on this Mac's own loopback address,
-# and a window) with the page nexus.html inside it. The window is pywebview's,
+# The app is lares_app.py (a small server on this Mac's own loopback address,
+# and a window) with the page lares.html inside it. The window is pywebview's,
 # which draws with the Mac's own WebKit.
 
 import json
@@ -24,19 +24,19 @@ try:
         _cfg = json.load(_fh)
 except Exception:
     _cfg = {}
-APP_NAME = re.sub(r'\s+', ' ', re.sub(r'[^A-Za-z0-9 ._-]', '', str(_cfg.get('name') or ''))).strip() or 'Nexus'
-APP_FILE = re.sub(r'[^A-Za-z0-9._-]', '', str(_cfg.get('file_name') or '')) or 'Nexus'
+APP_NAME = re.sub(r'\s+', ' ', re.sub(r'[^A-Za-z0-9 ._-]', '', str(_cfg.get('name') or ''))).strip() or 'Lares'
+APP_FILE = re.sub(r'[^A-Za-z0-9._-]', '', str(_cfg.get('file_name') or '')) or 'Lares'
 APP_ID = str(_cfg.get('app_id') or 'com.yannieforest.nexus')
 if not re.match(r'^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)+$', APP_ID):
     raise SystemExit('app.json: app_id %r is not a valid id (letters and digits, dots between)' % APP_ID)
 APP_VERSION = str(_cfg.get('version') or '0.1')
-APP_BUILD = os.environ.get('NEXUS_BUILD') or APP_VERSION
+APP_BUILD = os.environ.get('LARES_BUILD') or APP_VERSION
 
-_own = [('nexus.html', '.')]
-for _f in ('app.json', 'LICENCE.txt', 'THIRD_PARTY_NOTICES.txt', 'nexus.png'):
+_own = [('lares.html', '.')]
+for _f in ('app.json', 'LICENCE.txt', 'THIRD_PARTY_NOTICES.txt', 'lares.png'):
     if os.path.isfile(os.path.join(SPECPATH, _f)):
         _own.append((_f, '.'))
-ICON = 'nexus.icns' if os.path.isfile(os.path.join(SPECPATH, 'nexus.icns')) else None
+ICON = 'lares.icns' if os.path.isfile(os.path.join(SPECPATH, 'lares.icns')) else None
 
 extra_datas = []
 extra_binaries = []
@@ -50,10 +50,10 @@ for _pkg in ('webview', 'proxy_tools', 'objc', 'Foundation', 'AppKit', 'WebKit',
         extra_binaries += _b
         extra_hidden += _h
     except Exception as _e:
-        print('nexus: nothing collected for %s (%s)' % (_pkg, _e))
+        print('lares: nothing collected for %s (%s)' % (_pkg, _e))
 
 a = Analysis(
-    ['nexus_app.py'],
+    ['lares_app.py'],
     pathex=[],
     binaries=extra_binaries,
     datas=extra_datas + _own,

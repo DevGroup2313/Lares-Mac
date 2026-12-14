@@ -1,10 +1,10 @@
-// Checks Nexus's Guide page and its guided tour (from 0.9). No one in: the door's two keys (Take the tour, Read the Guide); the Guide at
+// Checks Lares' Guide page and its guided tour (from 0.9). No one in: the door's two keys (Take the tour, Read the Guide); the Guide at
 // its start; its head, its counts and its keys; the open golden book (its contents, the chapter to take next, its gold plaque, its lean
 // toward the pointer); the tour, chapter by chapter, and What is new; the parts under their divider tabs, with Show me and the keys that
 // open each room; Help and F1 (the part of the room in hand); Show me, and End the tour (everything put back); Home's step Copy, which the
 // tour presses; the tour from the Guide
 // (the arrows, the cards between chapters, what it presses, Chapters, Escape, Back, a card moved by hand, Home's choices and both folds
-// put back); Carry on; the end and its first steps (Choose your look; Make Nexus yours, which opens the door at You); Motion: Still. Then
+// put back); Carry on; the end and its first steps (Choose your look; Make Lares yours, which opens the door at You); Motion: Still. Then
 // an invented household made through the sign-in: the owner's Who is in; a person at A little (a shorter tour; the parts beyond her level
 // say so); a person at Some, by night; each one's place in the tour their own; a phone's width; no errors; nothing asked of anywhere else.
 // Every person here is invented: Mira (the owner), Pip (A little, straight away) and Wren (Some, with a passkey of her own).
@@ -117,13 +117,13 @@ const everyPart = p => p.evaluate(async () => { const out = [];
   ok((await guideKeys(p)).join('|') === 'Take the tour', 'its key: Take the tour', await guideKeys(p));
   ok(await p.evaluate(() => window.__gbEnter || document.getElementById('gdBook').classList.contains('enter')), 'the book opens as the Guide is entered');
   const toc = await contents(p);
-  ok(toc.join('|') === 'I Welcome p*|II Home p|III The top bar p|IV The side bar p|V Keep p|VI Join p|VII Watch p|VIII Make Nexus yours p|IX Look and help p',
+  ok(toc.join('|') === 'I Welcome p*|II Home p|III The top bar p|IV The side bar p|V Keep p|VI Join p|VII Watch p|VIII Make Lares yours p|IX Look and help p',
     'the book\'s left page: nine chapters, none seen, the first to take next', toc);
   let rp = await right(p);
   ok(rp.eb === 'Chapter one' && rp.big === 'I' && rp.ti === 'Welcome' && rp.key === 'Begin' && rp.label === 'Take the tour' && rp.seen === 'No chapter seen yet', 'its right page: chapter one, Welcome, the plaque Begin', rp);
   const rows = await all(p, '#rv-tour .gx-ch .gx-tx b'); ok(rows.length === 9 && rows[0] === 'Welcome' && rows[8] === 'Look and help', 'the tour, chapter by chapter: nine names to press', rows);
   const stops = await all(p, '#rv-tour .gx-ch small'); ok(/· 2 stops$/.test(stops[0]) && /· 4 stops$/.test(stops[1]) && /· 3 stops$/.test(stops[6]) && /· 1 stop$/.test(stops[7]), 'each with its stops', stops);
-  const news = await all(p, '#rv-new .svc'); ok(news.length === 10 && /^The ten words checked one by one/.test(news[0]) && /0\.10$/.test(news[0]) && /^The Guide as a page of its own/.test(news[1]) && /0\.9$/.test(news[1]) && /0\.1$/.test(news[9]), 'What is new: 0.10, then 0.9 to 0.1', news.map(x => x.slice(0, 50)));
+  const news = await all(p, '#rv-new .svc'); ok(news.length === 11 && /^Nexus is now Lares/.test(news[0]) && /0\.11$/.test(news[0]) && /^The ten words checked one by one/.test(news[1]) && /0\.10$/.test(news[1]) && /0\.1$/.test(news[10]), 'What is new: 0.11, then 0.10 to 0.1', news.map(x => x.slice(0, 50)));
   let tb = await tabs(p); ok(tb.n === 7 && tb.on === 'Getting about' && tb.parts.join() === 'door,top,side,home,sphere' && tb.read === 'door', 'the parts: seven tabs, Getting about in front, The door read', tb);
   const ev = await everyPart(p);
   ok(ev.length === 24 && ev.every(x => x.read), 'every part, pressed under its tab, has its words read', ev.filter(x => !x.read).map(x => x.id));
@@ -190,7 +190,7 @@ const everyPart = p => p.evaluate(async () => { const out = [];
   await p.keyboard.press('ArrowLeft'); ok(await at(p, 'welcome.hello'), 'the left arrow goes back');
   await p.keyboard.press('ArrowRight'); await at(p, 'welcome.example'); await sleep(1500); ok(await said(p, /example/i), 'An example home: the mark pressed, and its note shown');
   await next(p); ok(await inter(p), 'between chapters: a card of its own');
-  t = await tour(p); ok(t.title === 'That is Nexus, and its example home.' && t.body === 'Next, chapter 2: Home. The sphere, the four steps and your devices.' && t.eb === 'Chapter 1 of 9 · done', 'what the chapter held, and what the next holds', t);
+  t = await tour(p); ok(t.title === 'That is Lares, and its example home.' && t.body === 'Next, chapter 2: Home. The sphere, the four steps and your devices.' && t.eb === 'Chapter 1 of 9 · done', 'what the chapter held, and what the next holds', t);
   ok((await txt(p, '#gtCard [data-gt="next"]')) === 'Go on', 'Go on');
   await next(p); ok(await at(p, 'home.words'), 'chapter 2: How the house is'); await next(p); ok(await at(p, 'home.sphere'), 'the sphere');
   await next(p); ok(await at(p, 'home.steps'), 'the four steps'); await sleep(2600); ok(await said(p, /./), 'a step pressed: its note');
@@ -244,7 +244,7 @@ const everyPart = p => p.evaluate(async () => { const out = [];
   await next(p); ok(await waitFor(p, () => window.__sg.tour.state().mode === 'end'), 'the end');
   await sleep(900); t = await tour(p);
   ok(t.room === 'home' && t.title === 'You know your way around' && Math.abs(t.card[0] + t.card[2] / 2 - t.vw / 2) < 3, 'You know your way around: on Home, in the middle', t);
-  let tries = await all(p, '#gtCard .gt-tries .key'); ok(tries.join('|') === 'Make Nexus yours|Choose your look|Read the Guide', 'three good first steps, with no one in', tries);
+  let tries = await all(p, '#gtCard .gt-tries .key'); ok(tries.join('|') === 'Make Lares yours|Choose your look|Read the Guide', 'three good first steps, with no one in', tries);
   await shot(p, '06_end');
   await p.click('#gtCard [data-gt="f-look"]');
   ok(await waitFor(p, () => !window.__sg.tour.state().on && document.getElementById('menu').classList.contains('on')), 'Choose your look: the tour ends, and Display opens');
@@ -265,15 +265,15 @@ const everyPart = p => p.evaluate(async () => { const out = [];
   await p.click('#gtCard [data-gt="end"]'); await ended(p);
   await p.click('#dispKey'); await sleep(300); await p.click('#mMotion button:has-text("Full")'); await p.keyboard.press('Escape'); await sleep(300);
 
-  // 8. Make Nexus yours, from the tour's end: the door opens at You; Mira makes Nexus hers
+  // 8. Make Lares yours, from the tour's end: the door opens at You; Mira makes Lares hers
   await toGuide(p); await p.click('.gd-head [data-a="gdTour"]'); await at(p, 'welcome.hello');
-  await p.click('#gtCard [data-gt="menu"]'); await sleep(250); await p.click('#gtMenu [data-gtc="7"]'); ok(await at(p, 'you.first'), 'chapter 8, with no one in: Make Nexus yours');
+  await p.click('#gtCard [data-gt="menu"]'); await sleep(250); await p.click('#gtMenu [data-gtc="7"]'); ok(await at(p, 'you.first'), 'chapter 8, with no one in: Make Lares yours');
   ok(await ringedSoon(p, '#brand'), 'the ring round the knot');
   await next(p); await inter(p); await next(p); await at(p, 'yours.display'); await next(p); await at(p, 'yours.settings'); await next(p); await at(p, 'yours.guide'); await next(p);
   await waitFor(p, () => window.__sg.tour.state().mode === 'end'); await sleep(500);
   await p.click('#gtCard [data-gt="f-make"]');
-  ok(await waitFor(p, () => !window.__sg.tour.state().on && !document.getElementById('introDoor').hidden) && await card(p, /Make Nexus yours/), 'Make Nexus yours: the tour ends, the door opens, and You\'s card asks for a name and a passkey');
-  await p.fill('#sgCard [name=name]', 'Mira'); ok(await choose(p, 'mira-passkey-1') && (await p.evaluate(() => window.__sg.state().in)) === 'owner', 'Mira makes Nexus hers: the owner');
+  ok(await waitFor(p, () => !window.__sg.tour.state().on && !document.getElementById('introDoor').hidden) && await card(p, /Make Lares yours/), 'Make Lares yours: the tour ends, the door opens, and You\'s card asks for a name and a passkey');
+  await p.fill('#sgCard [name=name]', 'Mira'); ok(await choose(p, 'mira-passkey-1') && (await p.evaluate(() => window.__sg.state().in)) === 'owner', 'Mira makes Lares hers: the owner');
 
   // 9. with someone in: chapter 8 is Who is in; the end offers two steps
   await toGuide(p); const mt = (await guideKeys(p))[0];

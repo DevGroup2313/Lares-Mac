@@ -1,15 +1,15 @@
-Nexus on macOS: if it will not open
+Lares on macOS: if it will not open
 ===================================
 
 An app from outside the App Store is checked by macOS the first time it opens.
 
-  1. Unzip the download, drag Nexus.app to Applications and double-click it.
+  1. Unzip the download, drag Lares.app to Applications and double-click it.
      If macOS says it cannot check it, press Done.
-  2. Open System Settings, Privacy & Security, and press Open Anyway for Nexus.
+  2. Open System Settings, Privacy & Security, and press Open Anyway for Lares.
      Confirm. You do this once.
 
 If that button is not there, open Terminal and type:
 
-    xattr -dr com.apple.quarantine /Applications/Nexus.app
+    xattr -dr com.apple.quarantine /Applications/Lares.app
 
 then open the app again.
