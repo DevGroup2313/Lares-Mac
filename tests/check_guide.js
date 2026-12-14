@@ -123,7 +123,7 @@ const everyPart = p => p.evaluate(async () => { const out = [];
   ok(rp.eb === 'Chapter one' && rp.big === 'I' && rp.ti === 'Welcome' && rp.key === 'Begin' && rp.label === 'Take the tour' && rp.seen === 'No chapter seen yet', 'its right page: chapter one, Welcome, the plaque Begin', rp);
   const rows = await all(p, '#rv-tour .gx-ch .gx-tx b'); ok(rows.length === 9 && rows[0] === 'Welcome' && rows[8] === 'Look and help', 'the tour, chapter by chapter: nine names to press', rows);
   const stops = await all(p, '#rv-tour .gx-ch small'); ok(/· 2 stops$/.test(stops[0]) && /· 4 stops$/.test(stops[1]) && /· 3 stops$/.test(stops[6]) && /· 1 stop$/.test(stops[7]), 'each with its stops', stops);
-  const news = await all(p, '#rv-new .svc'); ok(news.length === 9 && /^The Guide as a page of its own/.test(news[0]) && /0\.9$/.test(news[0]) && /0\.1$/.test(news[8]), 'What is new: 0.9, then 0.8 to 0.1', news.map(x => x.slice(0, 50)));
+  const news = await all(p, '#rv-new .svc'); ok(news.length === 10 && /^The ten words checked one by one/.test(news[0]) && /0\.10$/.test(news[0]) && /^The Guide as a page of its own/.test(news[1]) && /0\.9$/.test(news[1]) && /0\.1$/.test(news[9]), 'What is new: 0.10, then 0.9 to 0.1', news.map(x => x.slice(0, 50)));
   let tb = await tabs(p); ok(tb.n === 7 && tb.on === 'Getting about' && tb.parts.join() === 'door,top,side,home,sphere' && tb.read === 'door', 'the parts: seven tabs, Getting about in front, The door read', tb);
   const ev = await everyPart(p);
   ok(ev.length === 24 && ev.every(x => x.read), 'every part, pressed under its tab, has its words read', ev.filter(x => !x.read).map(x => x.id));

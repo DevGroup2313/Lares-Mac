@@ -5,6 +5,9 @@
 // each person's own look, sealed in their own space; a forgotten passkey and the ten words; switching person; the owner's hand on levels,
 // on starting a space again and on removing someone; a list changed outside Nexus, and one signed with another key; five wrong passkeys and
 // the half minute's wait, and the lock after time away (both with the page's clock run forward); no errors; nothing asked of anywhere else.
+// From 0.10: the ten words checked one by one (a count told; a word not among Nexus's named by its number, with the nearest; the words
+// kept in the field after a refusal; a British spelling read as the list's own), and the Caps Lock note under the passkey fields, by day
+// and by night in each of the six palettes, each look its own, its words at 4.5 to 1 or more.
 // Its household is invented: Ora (the owner), Bram, Cleo and Ida.
 const pw = require('playwright');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -35,6 +38,38 @@ async function passkey(p, name, key) { await star(p, name); await waitFor(p, () 
 async function menu(p, a) { await p.click('#sgKey'); await sleep(250); return restarted(p, () => p.click(`#sgMenu [data-sgm="${a}"]`)); }
 const navRooms = p => p.$$eval('#nav button[data-room]', l => l.map(b => b.getAttribute('data-room')));
 const kept = p => p.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
+// from 0.10: the card settled (no longer opening), the message said, and the words in the field
+const settled = p => waitFor(p, () => document.querySelector('#sgCard') && !document.querySelector('#sgCard .sg-busy'));
+const said2 = p => p.evaluate(() => ((document.querySelector('#sgCard .sg-msg') || {}).textContent || ''));
+// Caps Lock pressed and let go in a field: the note while it is on, where it stands, and after
+const capsNote = (p, sel) => p.evaluate(sel => {
+  const i = document.querySelector(sel); if (!i) return { err: 'no field ' + sel };
+  i.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', bubbles: true, modifierCapsLock: true }));
+  const n = document.querySelector('#sgCard .sg-caps'); const on = !!(n && !n.hidden && n.getClientRects().length);
+  const box = i.closest('.sg-two') || i.closest('.sg-f'); const after = !!(n && box && n.previousElementSibling === box);
+  const text = n ? n.textContent : '';
+  i.dispatchEvent(new KeyboardEvent('keyup', { key: 'A', bubbles: true, modifierCapsLock: false }));
+  return { on, off: !!(n && n.hidden), after, text, notes: document.querySelectorAll('#sgCard .sg-caps').length };
+}, sel);
+// the note's look in each palette, by day and by night: its ink, its wash, the contrast of the two, and its rim; the look put back after
+const capsLooks = (p, sel) => p.evaluate(sel => {
+  const nx = window.__nx, st = nx.st, was = [st.pal, st.mode], out = [];
+  // a colour as the browser gives it: rgb() or rgba(), or color(srgb ...) for a mixed colour (color-mix), whose parts run from 0 to 1
+  const rgb = s => { let m = /color\(srgb ([^)]+)\)/.exec(s || ''); if (m) { const v = m[1].split(/[ \/]+/).filter(Boolean).map(Number); return { r: v[0] * 255, g: v[1] * 255, b: v[2] * 255, a: v.length > 3 ? v[3] : 1 }; }
+    m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const v = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+  const L = c => { const f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const i = document.querySelector(sel);
+  for (const pal of ['lapis', 'sapphire', 'amethyst', 'rose', 'garnet', 'onyx']) for (const mode of ['day', 'night']) {
+    st.pal = pal; st.mode = mode; nx.apply();
+    i.dispatchEvent(new KeyboardEvent('keydown', { key: 'A', bubbles: true, modifierCapsLock: true }));
+    const n = document.querySelector('#sgCard .sg-caps'), cs = getComputedStyle(n), fg = rgb(cs.color), bg = rgb(cs.backgroundColor);
+    const a = L(fg), b = L(bg), ratio = Math.round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 100) / 100;
+    out.push({ pal, mode, attr: document.documentElement.getAttribute('data-mode'), ink: cs.color, wash: cs.backgroundColor, solid: bg.a === 1, ratio,
+      rim: /\/ 0\.34\) 0px 0px 0px 1px inset/.test(cs.boxShadow), arrow: getComputedStyle(n.querySelector('svg')).stroke });
+    i.dispatchEvent(new KeyboardEvent('keyup', { key: 'A', bubbles: true, modifierCapsLock: false }));
+  }
+  st.pal = was[0]; st.mode = was[1]; nx.apply(); return out;
+}, sel);
 const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people', 'away', 'services', 'models', 'alerts', 'record', 'security', 'guide', 'settings'];
 (async () => {
   const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -182,15 +217,46 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   ok(await menu(p, 'out'), 'Sign out');
   await star(p, 'Bram'); await waitFor(p, () => document.querySelector('#sgCard [name=p]')); await p.click('#sgCard [data-sg="forgot"]');
   ok(await waitFor(p, () => document.querySelector('#sgCard [name=ph]')), 'Forgot your passkey? asks for the ten words');
-  await p.fill('#sgCard [name=ph]', bramWords.slice(0, 9).join(' ') + ' ' + cleoWords[0]); await p.click('#sgCard button[type=submit]');
+  // from 0.10: the ten words checked one by one
+  const phNow = () => p.inputValue('#sgCard [name=ph]');
+  await p.fill('#sgCard [name=ph]', bramWords.slice(0, 9).join(' ')); await p.click('#sgCard button[type=submit]');
+  ok(await refused(p, /^That is 9 words: the phrase has ten\.$/), 'nine words: told by their count', await said2(p));
+  ok((await phNow()) === bramWords.slice(0, 9).join(' '), 'and the words stay in the field');
+  await p.fill('#sgCard [name=ph]', bramWords.join(' ') + ' ' + cleoWords[0]); await p.click('#sgCard button[type=submit]');
+  ok(await refused(p, /^That is 11 words: the phrase has ten\.$/), 'eleven words: told by their count', await said2(p));
+  const mis = bramWords[3].slice(0, -1) + 'q', typedMis = bramWords.map((w, i) => i === 3 ? mis : w).join(' ');
+  await p.fill('#sgCard [name=ph]', typedMis); await p.click('#sgCard button[type=submit]'); await settled(p);
+  ok(new RegExp('^Word 4, \u201c' + mis + '\u201d, is not one of the words Nexus gives \\(did you mean \u201c[a-z]+\u201d\\?\\)\\. Nothing was changed\\.$').test(await said2(p)),
+    'a misspelt word: named by its number, with the nearest word, and nothing changed', await said2(p));
+  ok((await phNow()) === typedMis, 'the words stay in the field after the refusal, so that one word can be put right');
+  ok(/bad/.test(await p.getAttribute('#sgCard .sg-msg', 'class')), 'said as a refusal, in its garnet ink');
+  const brit = bramWords[9] === 'harbor' ? 'armour' : 'harbour';
+  await p.fill('#sgCard [name=ph]', bramWords.slice(0, 9).join(' ') + ' ' + brit); await p.click('#sgCard button[type=submit]'); await settled(p);
+  ok(/^Those words do not open Bram's space\.$/.test(await said2(p)), 'a British spelling ("' + brit + '") is read as the list\'s own: it is not named as a wrong word', await said2(p));
+  await p.fill('#sgCard [name=ph]', bramWords.slice(0, 9).join(' ') + ' ' + cleoWords[0]); await p.click('#sgCard button[type=submit]'); await settled(p);
   ok(await refused(p, /do not open/), 'wrong words are refused');
+  ok((await phNow()) === bramWords.slice(0, 9).join(' ') + ' ' + cleoWords[0], 'and stay in the field');
   await p.fill('#sgCard [name=ph]', bramWords.join('  ').toUpperCase()); await p.click('#sgCard button[type=submit]');
   ok(await waitFor(p, () => document.querySelector('#sgCard [name=p1]')), 'his words open his space; he chooses a new passkey');
+  // from 0.10: Caps Lock, told under the two passkey fields while it is on
+  let cn = await capsNote(p, '#sgCard [name=p2]');
+  ok(cn.on && cn.off && cn.after && cn.notes === 1, 'Caps Lock on: a note under the two passkey fields; off: gone', cn);
+  ok(cn.text === 'Caps Lock is on. A passkey is told apart by its capital letters.', 'its words: "' + cn.text + '"');
+  cn = await capsNote(p, '#sgCard [name=p1]'); ok(cn.on && cn.off && cn.notes === 1, 'the first field tells it too, with the same one note', cn);
+  const looks = await capsLooks(p, '#sgCard [name=p1]');
+  ok(looks.every(l => l.attr === l.mode && l.solid && l.ratio >= 4.5), 'the note in each of the six palettes, by day and by night: its words at 4.5 to 1 or more',
+    looks.map(l => l.pal + ' ' + l.mode + ' ' + l.ratio));
+  ok(['lapis', 'sapphire', 'amethyst', 'rose', 'garnet', 'onyx'].every(pal => { const d = looks.find(l => l.pal === pal && l.mode === 'day'), n = looks.find(l => l.pal === pal && l.mode === 'night');
+    return d.ink !== n.ink && d.wash !== n.wash && !d.rim && n.rim; }), 'each palette: a Day look and a Night look of its own (the ink, the wash, and by night a fine gold rim)',
+    looks.map(l => l.pal + ' ' + l.mode + ' ' + l.ink + ' on ' + l.wash + (l.rim ? ' rim' : '')));
+  console.log('  the Caps Lock note: ' + looks.map(l => l.pal + ' ' + l.mode + ' ' + l.ratio + ':1').join(', '));
   await p.fill('#sgCard [name=p1]', 'bram-passkey-2'); await p.fill('#sgCard [name=p2]', 'bram-passkey-2'); await p.click('#sgCard button[type=submit]');
   ok(await doorGone(p), 'in with the new passkey');
   ok((await p.evaluate(() => document.documentElement.getAttribute('data-pal'))) === 'garnet', 'his own look came back from his space');
   ok(await menu(p, 'lock'), 'Lock now');
-  await waitFor(p, () => document.querySelector('#sgCard [name=p]')); await p.fill('#sgCard [name=p]', 'bram-passkey-1'); await p.click('#sgCard button[type=submit]');
+  await waitFor(p, () => document.querySelector('#sgCard [name=p]'));
+  cn = await capsNote(p, '#sgCard [name=p]'); ok(cn.on && cn.off && cn.after && cn.notes === 1, 'Caps Lock: told under the one passkey field of the door', cn);
+  await p.fill('#sgCard [name=p]', 'bram-passkey-1'); await p.click('#sgCard button[type=submit]');
   ok(await refused(p, /does not open/), 'his old passkey no longer opens it');
   await p.click('#sgCard [data-sg="back"]');
   ok(await passkey(p, 'Bram', 'bram-passkey-2'), 'his new one does');

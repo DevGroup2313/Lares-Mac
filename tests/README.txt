@@ -45,7 +45,12 @@ a passkey of their own or straight away; each one's first passkey; the rooms eac
 reaches; each person's own look, sealed; a forgotten passkey and the ten words; switching
 person; the owner's hand on levels, on starting a space again and on removing someone; a
 list changed outside Nexus, and one signed with another key; five wrong passkeys and the
-lock after time away, with the page's clock run forward.
+lock after time away, with the page's clock run forward. From 0.10: the ten words checked
+one by one (a word not among Nexus's named by its number, with the nearest; a phrase of
+nine or eleven words told by its count; the words kept in the field after a refusal; a
+British spelling read as the list's own), and the Caps Lock note under the passkey fields,
+shown while Caps Lock is on and gone when it is off, by day and by night, each look its
+own, its words at 4.5 to 1 or more in every palette.
 check_guide.js: the Guide and the tour (from 0.9): the door's Take the tour and Read the
 Guide; the Guide's head, its counts and its keys; the open golden book (its contents, the
 chapter to take next and its gold plaque, its lean toward the pointer); the tour chapter
