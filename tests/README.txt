@@ -1,6 +1,6 @@
 LARES  |  the page's checks
 
-Six checks, run with Node and Playwright against the page served from this folder
+Seven checks, run with Node and Playwright against the page served from this folder
 (any local web server, for example: python3 -m http.server 8195):
 
   node tests/check_page.js   http://127.0.0.1:8195/lares.html [where the pictures go]
@@ -9,6 +9,7 @@ Six checks, run with Node and Playwright against the page served from this folde
   node tests/check_rooms.js  http://127.0.0.1:8195/lares.html [where the pictures go]
   node tests/check_signin.js http://127.0.0.1:8195/lares.html [where the pictures go]
   node tests/check_guide.js  http://127.0.0.1:8195/lares.html [where the pictures go]
+  node tests/check_keys.js   http://127.0.0.1:8195/lares.html [part ...]
 
 check_page.js: no errors; the side bar folds away and comes back, and the fold is kept
 across a new start; the top bar's fold, and the person key, which waits for someone to be
@@ -52,6 +53,18 @@ nine or eleven words told by its count; the words kept in the field after a refu
 British spelling read as the list's own), and the Caps Lock note under the passkey fields,
 shown while Caps Lock is on and gone when it is off, by day and by night, each look its
 own, its words at 4.5 to 1 or more in every palette.
+From 0.12 it goes by the new sign-in: first-time words for each new person, a passkey of
+twelve characters that is not easily guessed, and the household's list in its new form.
+check_keys.js: the keys (from 0.12), by attacking them as one who can write the app's own
+store would. Its parts run side by side, about a minute in all, and each can be run alone:
+argon (Argon2id against the reference implementation's answers; the passkeys refused and
+taken; the suggestions), level (what a room keeps opens to its level only, a page made to
+say more opens nothing; raised, and brought down), stranger (another household's list put
+in the place of this one, alone and with its mark; the list taken away; the owner puts it
+back), older (yesterday's list put back, alone and with its mark; one who was removed),
+move (a household Lares 0.11 made, tests/household_0_11.json, moved over), change (a
+passkey changed), without (no worker, and no memory for Argon2id), rules (no other script
+runs, and nothing is asked of any address).
 check_guide.js: the Guide and the tour (from 0.9): the door's Take the tour and Read the
 Guide; the Guide's head, its counts and its keys; the open golden book (its contents, the
 chapter to take next and its gold plaque, its lean toward the pointer); the tour chapter

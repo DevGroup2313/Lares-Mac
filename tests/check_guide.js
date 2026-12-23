@@ -273,7 +273,7 @@ const everyPart = p => p.evaluate(async () => { const out = [];
   await waitFor(p, () => window.__sg.tour.state().mode === 'end'); await sleep(500);
   await p.click('#gtCard [data-gt="f-make"]');
   ok(await waitFor(p, () => !window.__sg.tour.state().on && !document.getElementById('introDoor').hidden) && await card(p, /Make Lares yours/), 'Make Lares yours: the tour ends, the door opens, and You\'s card asks for a name and a passkey');
-  await p.fill('#sgCard [name=name]', 'Mira'); ok(await choose(p, 'mira-passkey-1') && (await p.evaluate(() => window.__sg.state().in)) === 'owner', 'Mira makes Lares hers: the owner');
+  await p.fill('#sgCard [name=name]', 'Mira'); ok(await choose(p, 'cedar-violin-harbor-62') && (await p.evaluate(() => window.__sg.state().in)) === 'owner', 'Mira makes Lares hers: the owner');
 
   // 9. with someone in: chapter 8 is Who is in; the end offers two steps
   await toGuide(p); const mt = (await guideKeys(p))[0];
@@ -291,9 +291,10 @@ const everyPart = p => p.evaluate(async () => { const out = [];
   await p.click('#gtCard [data-gt="f-guide"]'); ok(await ended(p) && await waitFor(p, () => window.__nx.st.room === 'guide'), 'Read the Guide: the tour ends, and the Guide opens');
   ok((await guideKeys(p))[0] === 'Take the tour again', 'Mira\'s tour, taken');
   // her household: Pip at A little, straight away; Wren at Some, with a passkey of her own
+  const five = {};
   const add = async (name, lvl, how) => { await p.evaluate(() => window.__nx.room('people')); await sleep(300); await p.click('#room .rhead [data-a="sgAdd"]'); await waitFor(p, () => document.querySelector('#sgCard [name=name]'));
     await p.fill('#sgCard [name=name]', name); await p.click(`#sgCard [data-sg="lvl"][data-v="${lvl}"]`); if (how === 'none') await p.click('#sgCard [data-sg="pw"][data-v="none"]');
-    await p.click('#sgCard button[type=submit]'); const done = await card(p, new RegExp(name + ' is on the door now')); await p.click('#sgCard button[type=submit]'); await doorGone(p); return done; };
+    await p.click('#sgCard button[type=submit]'); const done = await card(p, new RegExp(name + ' is on the door now')); five[name] = await words(p); await p.click('#sgCard button[type=submit]'); await doorGone(p); return done; };
   ok(await add('Pip', 'little', 'none') && await add('Wren', 'some', 'own'), 'Mira adds Pip (A little, straight away) and Wren (Some)');
 
   // 10. Pip, A little: a shorter tour, and the parts beyond her level say so
@@ -314,7 +315,7 @@ const everyPart = p => p.evaluate(async () => { const out = [];
   await p.click('#gtCard [data-gt="finish"]'); await ended(p); await sleep(400);
 
   // 11. Wren, Some, by night: Photos is hers; the Guide and the tour in her night look; her place in the tour her own
-  ok(await menu(p, 'other'), 'Someone else: the door'); await star(p, 'Wren'); await card(p, /passkey/i); ok(await choose(p, 'wren-passkey-1'), 'Wren chooses her passkey, and is in');
+  ok(await menu(p, 'other'), 'Someone else: the door'); await star(p, 'Wren'); await card(p, /first-time words/i); await p.fill('#sgCard [name=fw]', five.Wren.join(' ')); await p.click('#sgCard button[type=submit]'); await waitFor(p, () => document.querySelector('#sgCard [name=p1]')); ok(await choose(p, 'olive-comet-river-35'), 'Wren chooses her passkey, and is in');
   await p.evaluate(() => { window.__nx.st.mode = 'night'; window.__nx.apply(); }); await sleep(500);
   await toGuide(p); await sleep(1200);
   ok(await p.evaluate(() => document.documentElement.getAttribute('data-mode')) === 'night', 'the Guide in Wren\'s own look, by night');
@@ -324,9 +325,9 @@ const everyPart = p => p.evaluate(async () => { const out = [];
   await p.click('#rv-tour .gx-ch[data-i="4"]'); await at(p, 'keep.backups'); await next(p); await at(p, 'keep.files'); await next(p); await at(p, 'keep.photos');
   await sleep(2300); t = await tourSet(p); ok(t.ov === 0 && await ringed(p, '#rv-years'), 'Photos, ringed, by night', t); await shot(p, '10_wren_photos');
   await p.click('#gtCard [data-gt="end"]'); await ended(p);
-  ok(await menu(p, 'other'), 'Someone else: the door'); ok(await passkey(p, 'Mira', 'mira-passkey-1'), 'Mira again');
+  ok(await menu(p, 'other'), 'Someone else: the door'); ok(await passkey(p, 'Mira', 'cedar-violin-harbor-62'), 'Mira again');
   await toGuide(p); ok((await guideKeys(p))[0] === 'Take the tour again', 'Mira\'s own place: the tour taken', await guideKeys(p));
-  ok(await menu(p, 'other'), 'Someone else: the door'); ok(await passkey(p, 'Wren', 'wren-passkey-1'), 'Wren again');
+  ok(await menu(p, 'other'), 'Someone else: the door'); ok(await passkey(p, 'Wren', 'olive-comet-river-35'), 'Wren again');
   await toGuide(p); rp = await right(p);
   ok((await guideKeys(p))[0] === 'Carry on the tour' && rp.ti === 'Join' && rp.key === 'Carry on' && rp.seen === '1 of 8 chapters seen', 'Wren\'s own place: Keep taken to its end, so carry on at Join', [await guideKeys(p), rp]);
 

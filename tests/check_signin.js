@@ -8,6 +8,9 @@
 // From 0.10: the ten words checked one by one (a count told; a word not among Lares' named by its number, with the nearest; the words
 // kept in the field after a refusal; a British spelling read as the list's own), and the Caps Lock note under the passkey fields, by day
 // and by night in each of the six palettes, each look its own, its words at 4.5 to 1 or more.
+// From 0.12: Argon2id; twelve characters or more, and nothing easily guessed; five first-time words from the owner before a first passkey;
+// the ten words spent once used, and ten new ones given; the list with its number and the levels' own keys, and put back as the owner last
+// signed it when it is changed, replaced or older. tests/check_keys.js goes further into the keys themselves.
 // Its household is invented: Ora (the owner), Bram, Cleo and Ida.
 const pw = require('playwright');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -26,6 +29,7 @@ const refused = (p, re) => waitFor(p, re => new RegExp(re).test((document.queryS
 const stars = p => p.$$eval('#ndStars .star', l => l.map(b => [b.querySelector('.plate b').textContent, (b.querySelector('.st span:last-child') || {}).textContent || '']));
 async function star(p, name) { const i = await p.evaluate(n => [...document.querySelectorAll('#ndStars .star')].findIndex(b => b.querySelector('.plate b').textContent === n), name);
   await p.click(`#ndStars .star[data-i="${i}"]`); }
+const ORA = 'quiet-lantern-brook-41', BRAM = 'copper-willow-tide-83', BRAM2 = 'silver-heron-grove-58', CLEO = 'marble-otter-dusk-27';
 const words = p => p.$$eval('#sgCard .sg-words li', l => l.map(x => x.textContent.trim()));
 async function askBack(p, w) { const ab = await p.evaluate(() => [...document.querySelectorAll('#sgCard .sg-f>span:first-child')].map(e => +e.textContent.replace(/\D/g, '')));
   await p.fill('#sgCard [name=w1]', w[ab[0] - 1]); await p.fill('#sgCard [name=w2]', w[ab[1] - 1]); await p.click('#sgCard button[type=submit]'); }
@@ -33,6 +37,9 @@ async function askBack(p, w) { const ab = await p.evaluate(() => [...document.qu
 async function choose(p, key) { await p.fill('#sgCard [name=p1]', key); await p.fill('#sgCard [name=p2]', key); await p.click('#sgCard button[type=submit]');
   await waitFor(p, () => document.querySelectorAll('#sgCard .sg-words li').length === 10); const w = await words(p); await p.click('#sgCard button[type=submit]');
   await waitFor(p, () => document.querySelector('#sgCard [name=w1]')); await askBack(p, w); return w; }
+// the first time someone goes in (from 0.12): the owner's five words, then a passkey of their own
+async function first(p, five, key) { await waitFor(p, () => document.querySelector('#sgCard [name=fw]')); await p.fill('#sgCard [name=fw]', five.join(' ')); await p.click('#sgCard button[type=submit]');
+  await waitFor(p, () => document.querySelector('#sgCard [name=p1]')); return choose(p, key); }
 async function passkey(p, name, key) { await star(p, name); await waitFor(p, () => document.querySelector('#sgCard [name=p]')); await p.fill('#sgCard [name=p]', key);
   await p.click('#sgCard button[type=submit]'); return doorGone(p); }
 async function menu(p, a) { await p.click('#sgKey'); await sleep(250); return restarted(p, () => p.click(`#sgMenu [data-sgm="${a}"]`)); }
@@ -91,10 +98,15 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   // 2. making Lares hers: the name, the passkey twice, the ten words, two of them asked back
   await star(p, 'You'); await card(p, /Make Lares yours/);
   await p.fill('#sgCard [name=name]', 'Ora'); await p.fill('#sgCard [name=p1]', 'short'); await p.fill('#sgCard [name=p2]', 'short'); await p.click('#sgCard button[type=submit]');
-  ok(await refused(p, /eight characters/), 'a passkey under eight characters is refused');
-  await p.fill('#sgCard [name=p1]', 'ora-passkey-1'); await p.fill('#sgCard [name=p2]', 'ora-passkey-2'); await p.click('#sgCard button[type=submit]');
+  ok(await refused(p, /twelve characters or more/), 'a passkey under twelve characters is refused');
+  for (const [w, re] of [['aaaaaaaaaaaa', /too few different/], ['abcxyzabcxyz', /repeats itself/], ['Password12345!', /easily guessed/], ['ora-passkey-1', /easily guessed/], ['qwertyuiop1990', /easily guessed/]]) {
+    await p.fill('#sgCard [name=p1]', w); await p.fill('#sgCard [name=p2]', w); await p.click('#sgCard button[type=submit]'); ok(await refused(p, re), 'refused: ' + w, await said2(p)); }
+  await p.click('#sgCard [data-sg="suggest"]'); const sug = await p.evaluate(() => { const i = document.querySelector('#sgCard [name=p1]'); return { v: i.value, type: i.type, p2: document.querySelector('#sgCard [name=p2]').value, said: document.querySelector('#sgCard .sg-msg').textContent }; });
+  ok(/^[a-z]+(-[a-z]+){4}$/.test(sug.v) && sug.type === 'text' && sug.p2 === '' && /Write it down/.test(sug.said), 'suggest five words: shown, to be written down and typed again', sug);
+  await p.fill('#sgCard [name=p1]', ORA); ok((await said2(p)) === 'A good passkey.', 'as a passkey is typed, Lares says what it makes of it');
+  await p.fill('#sgCard [name=p1]', ORA); await p.fill('#sgCard [name=p2]', ORA + 'x'); await p.click('#sgCard button[type=submit]');
   ok(await refused(p, /not the same/), 'two passkeys that differ are refused');
-  await p.fill('#sgCard [name=p2]', 'ora-passkey-1'); await p.click('#sgCard button[type=submit]');
+  await p.fill('#sgCard [name=p2]', ORA); await p.click('#sgCard button[type=submit]');
   ok(await waitFor(p, () => document.querySelectorAll('#sgCard .sg-words li').length === 10), 'the ten words are shown, once');
   const oraWords = await words(p);
   ok(new Set(oraWords).size === 10 && oraWords.every(w => /^[a-z]+$/.test(w)), 'ten different words', oraWords.join(' '));
@@ -111,13 +123,13 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
 
   // 3. what is kept: nothing in the clear; the rounds; the sealed data key; the list, signed with her own key
   let all = await kept(p); const blob = JSON.stringify(all);
-  ok(!blob.includes('ora-passkey-1') && !blob.includes(oraWords.join(' ')) && !oraWords.some(w => blob.includes('"' + w + '"')), 'neither the passkey nor the ten words are kept in the clear');
+  ok(!blob.includes(ORA) && !blob.includes(oraWords.join(' ')) && !oraWords.some(w => blob.includes('"' + w + '"')), 'neither the passkey nor the ten words are kept in the clear');
   const rec = JSON.parse(all['nexus-signin-lock@owner']);
-  ok(rec.kdf.name === 'PBKDF2' && rec.kdf.hash === 'SHA-256' && rec.kdf.iter >= 600000 && rec.kdf.iter <= 2000000, 'PBKDF2-SHA-256, between 600,000 and 2,000,000 rounds', rec.kdf.iter);
+  ok([rec.kdf, rec.rec.kdf].every(k => k.name === 'Argon2id' && k.m >= 19456 && k.t >= 2 && k.p === 1 && atob(k.salt).length === 16) && rec.kdf.salt !== rec.rec.kdf.salt, 'Argon2id for the passkey and for the words: 19 MB or more, twice or more, each with a salt of its own', rec.kdf);
   ok(atob(rec.dek.ct).length === 48 && atob(rec.dek.iv).length === 12 && atob(rec.rec.ct).length === 48, 'the data key sealed twice (passkey, words): 32 bytes and a 16 byte tag, a 12 byte nonce');
-  ok(!!all['nexus-signin-desk@owner'] && !!rec.sk && !!rec.pk, 'her own space is sealed, and her signing key with it');
+  ok(!!all['nexus-signin-desk@owner'] && !!rec.sk && !!rec.pk && !!rec.eks && !!rec.pin && !!rec.last, 'her own space is sealed, and with it her signing key, her keys, the pin and her last list');
   const sig = await p.evaluate(async () => { const o = JSON.parse(localStorage.getItem('nexus-signin-people')), s = crypto.subtle, d = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
-    const c = JSON.stringify({ v: o.v, pub: o.pub, list: o.list.map(q => [q.id, q.name, q.lvl, q.pw, q.added]) });
+    const c = JSON.stringify({ v: 2, n: o.n, g: o.g, pub: o.pub, ck: ['little', 'some', 'all'].map(l => [o.ck[l].iv, o.ck[l].ct]), list: o.list.map(q => [q.id, q.name, q.lvl, q.pw, q.added, q.ek || '', q.gr ? [q.gr.epk, q.gr.iv, q.gr.ct] : 0]) });
     const k = await s.importKey('spki', d(o.pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
     return { good: await s.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, d(o.sig), new TextEncoder().encode(c)), n: o.list.length, who: o.list[0].name + ':' + o.list[0].lvl }; });
   ok(sig.good && sig.n === 1 && sig.who === 'Ora:all', 'the household\'s list is signed (ECDSA P-256), and the signature checks', sig);
@@ -129,7 +141,7 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   ok(!(await p.evaluate(() => document.getElementById('introDoor').hidden)), 'Help (F1) at the door does not pass it');
   await p.fill('#sgCard [name=p]', 'not-her-passkey'); await p.click('#sgCard button[type=submit]');
   ok(await refused(p, /does not open/), 'a wrong passkey is refused');
-  await p.fill('#sgCard [name=p]', 'ora-passkey-1'); await p.keyboard.press('Enter');
+  await p.fill('#sgCard [name=p]', ORA); await p.keyboard.press('Enter');
   ok(await doorGone(p) && (await inNow(p)) === 'owner', 'her passkey opens Lares');
 
   // 5. the switch that opened straight to Home: with a household the door stands at every start, and the switch is gone from Settings
@@ -140,7 +152,7 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   await p.reload(); await ready(p);
   const hid = await p.evaluate(() => ({ hid: window.__doorHid, shown: !document.getElementById('introDoor').hidden }));
   ok(hid.shown && hid.hid === 0, 'a household: the door stands from the first picture, never hidden, though the switch was on', hid);
-  await ready(p); await passkey(p, 'Ora', 'ora-passkey-1');
+  await ready(p); await passkey(p, 'Ora', ORA);
   await p.evaluate(() => window.__nx.room('settings')); await sleep(400);
   const set0 = await p.evaluate(() => ({ door: !!document.querySelector('#room [data-k="door"]'), skip: !!document.querySelector('#room [data-k="doorSkip"]'), forget: !!document.querySelector('#room [data-a="forget"]') }));
   ok(set0.door && !set0.skip && set0.forget, 'Settings, for the owner: the door\'s design and Forget, and no switch past the door', set0);
@@ -148,11 +160,12 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   // 6. People: adding Ida (a little, straight away), Bram (all of it) and Cleo (some), each with the owner's signature
   await p.evaluate(() => window.__nx.room('people')); await sleep(400);
   ok(/Ora \(in now\)/.test(await p.textContent('#rv-household')), 'People: the household, Ora in now');
+  const five = {};
   const add = async (name, lvl, how) => { await p.click('#room .rhead [data-a="sgAdd"]'); await waitFor(p, () => document.querySelector('#sgCard [name=name]'));
     await p.fill('#sgCard [name=name]', name); await p.click(`#sgCard [data-sg="lvl"][data-v="${lvl}"]`);
     const off = await p.evaluate(() => document.querySelector('#sgCard [data-sg="pw"][data-v="none"]').disabled); const kept1 = await p.inputValue('#sgCard [name=name]');
     if (how === 'none') await p.click('#sgCard [data-sg="pw"][data-v="none"]');
-    await p.click('#sgCard button[type=submit]'); const done = await card(p, new RegExp(name + ' is on the door now'));
+    await p.click('#sgCard button[type=submit]'); const done = await card(p, new RegExp(name + ' is on the door now')); five[name] = await words(p);
     await p.click('#sgCard button[type=submit]'); await doorGone(p); await p.evaluate(() => window.__nx.room('people')); await sleep(300); return { off, kept1, done }; };
   const a1 = await add('Ida', 'little', 'none');
   ok(!a1.off && a1.kept1 === 'Ida' && a1.done, 'Ida, at A little, opening straight away (offered at A little alone)', a1);
@@ -160,6 +173,7 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   ok(a2.off && a2.done, 'Bram, at All of it, with a passkey of his own (straight away not offered)', a2);
   const a3 = await add('Cleo', 'some', 'own');
   ok(a3.off && a3.done, 'Cleo, at Some, with a passkey of her own', a3);
+  ok(five.Ida.length === 0 && five.Bram.length === 5 && five.Cleo.length === 5, 'the owner is given five first-time words for Bram and for Cleo, and none for Ida', [five.Bram.join(' '), five.Cleo.join(' ')]);
   const L1 = await p.evaluate(() => JSON.parse(localStorage.getItem('nexus-signin-people')));
   ok(L1.list.map(q => q.name + ':' + q.lvl + ':' + q.pw).join() === 'Ora:all:always,Ida:little:none,Bram:all:own,Cleo:some:own' && !!L1.sig, 'the list, signed again: Ora, Ida, Bram, Cleo', L1.list.map(q => q.name));
   const nameTwice = await (async () => { await p.click('#room .rhead [data-a="sgAdd"]'); await waitFor(p, () => document.querySelector('#sgCard [name=name]'));
@@ -174,7 +188,7 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   // 7. Ida opens straight away, at A little: six rooms, no Lock now, and People out of reach
   ok(await menu(p, 'out') && (await inNow(p)) === null, 'Sign out: no one in');
   const st1 = await stars(p);
-  ok(JSON.stringify(st1) === JSON.stringify([['Ora', 'Asks for a passkey'], ['Ida', 'Opens straight away'], ['Bram', 'Chooses a passkey'], ['Cleo', 'Chooses a passkey'], ['Eli', 'Opens straight away'], ['Someone else', 'Add their profile']]), 'the door: each person and how they open', st1);
+  ok(JSON.stringify(st1) === JSON.stringify([['Ora', 'Asks for a passkey'], ['Ida', 'Opens straight away'], ['Bram', 'First-time words'], ['Cleo', 'First-time words'], ['Eli', 'Opens straight away'], ['Someone else', 'Add their profile']]), 'the door: each person and how they open', st1);
   await p.screenshot({ path: OUT + 'door.png' });
   await star(p, 'Ida'); ok(await doorGone(p) && (await inNow(p)) !== 'owner', 'Ida goes in straight away');
   ok(JSON.stringify(await navRooms(p)) === JSON.stringify(['home', 'backups', 'files', 'devices', 'guide', 'settings']), 'A little: Home, Backups, Files, Devices, Guide, Settings', await navRooms(p));
@@ -187,9 +201,13 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
 
   // 8. Bram's first time: his own passkey and words; All of it, not the owner
   ok(await menu(p, 'out'), 'Sign out');
-  await star(p, 'Bram'); ok(await card(p, /Choose your passkey/), 'Bram is asked to choose his passkey');
-  const bramWords = await choose(p, 'bram-passkey-1'); ok(await doorGone(p), 'Bram is in with his own passkey');
+  await star(p, 'Bram'); ok(await card(p, /five first-time words for you/), 'Bram is asked for the five words the owner gave him');
+  await p.fill('#sgCard [name=fw]', five.Bram.slice(0, 4).join(' ')); await p.click('#sgCard button[type=submit]'); ok(await refused(p, /That is 4 words: the owner gives five/), 'four words: told by their count');
+  await p.fill('#sgCard [name=fw]', five.Cleo.join(' ')); await p.click('#sgCard button[type=submit]'); ok(await refused(p, /not Bram's first-time words/), 'Cleo\'s words do not let anyone in as Bram');
+  ok((await p.inputValue('#sgCard [name=fw]')) === five.Cleo.join(' '), 'and they stay in the field');
+  const bramWords = await first(p, five.Bram, BRAM); ok(await doorGone(p), 'Bram is in with his own passkey');
   ok((await navRooms(p)).length === ALL.length, 'All of it: every room');
+  ok(!(await kept(p))['nexus-signin-first@' + L1.list[2].id], 'his first-time words are spent');
   await p.evaluate(() => window.__nx.room('people')); await sleep(400);
   const pp = await p.evaluate(() => ({ add: !!document.querySelector('#room [data-a="sgAdd"]'), lvl: !!document.querySelector('#room [data-a="sgLvl"]'), txt: document.getElementById('rv-household').textContent }));
   ok(!pp.add && !pp.lvl && /Bram \(in now\)/.test(pp.txt), 'in People he sees the household, but cannot add anyone or change a level', pp.txt.slice(0, 120));
@@ -208,9 +226,9 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   await p.click('#sgCard button[type=submit]'); await sleep(300);
   await star(p, 'Cleo'); ok(await card(p, /signs out first/), 'Cleo, while Bram is in: Bram signs out first');
   ok(await restarted(p, () => p.click('#sgCard button[type=submit]')), 'Sign out and go on');
-  ok(await card(p, /Choose your passkey/) && /Cleo/.test(await p.textContent('#sgCard .sg-head b')), 'the door asks Cleo to choose her passkey');
+  ok(await card(p, /five first-time words for you/) && /Cleo/.test(await p.textContent('#sgCard .sg-head b')), 'the door asks Cleo for her five words');
   ok((await p.evaluate(() => document.documentElement.getAttribute('data-pal'))) !== 'garnet', 'signed out, the door wears the owner\'s look, not Bram\'s');
-  const cleoWords = await choose(p, 'cleo-passkey-1'); ok(await doorGone(p), 'Cleo is in');
+  const cleoWords = await first(p, five.Cleo, CLEO); ok(await doorGone(p), 'Cleo is in');
   ok(JSON.stringify(await navRooms(p)) === JSON.stringify(['home', 'backups', 'files', 'photos', 'devices', 'guide', 'settings']), 'Some: Home, Backups, Files, Photos, Devices, Guide, Settings', await navRooms(p));
 
   // 9. Bram forgets his passkey: his ten words open his space, and he chooses another
@@ -250,16 +268,19 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
     return d.ink !== n.ink && d.wash !== n.wash && !d.rim && n.rim; }), 'each palette: a Day look and a Night look of its own (the ink, the wash, and by night a fine gold rim)',
     looks.map(l => l.pal + ' ' + l.mode + ' ' + l.ink + ' on ' + l.wash + (l.rim ? ' rim' : '')));
   console.log('  the Caps Lock note: ' + looks.map(l => l.pal + ' ' + l.mode + ' ' + l.ratio + ':1').join(', '));
-  await p.fill('#sgCard [name=p1]', 'bram-passkey-2'); await p.fill('#sgCard [name=p2]', 'bram-passkey-2'); await p.click('#sgCard button[type=submit]');
-  ok(await doorGone(p), 'in with the new passkey');
+  const bramNew = await choose(p, BRAM2);
+  ok(await doorGone(p), 'in with the new passkey, after ten new words');
+  ok(bramNew.length === 10 && bramNew.join() !== bramWords.join(), 'the ten new words are not the old ones');
   ok((await p.evaluate(() => document.documentElement.getAttribute('data-pal'))) === 'garnet', 'his own look came back from his space');
   ok(await menu(p, 'lock'), 'Lock now');
   await waitFor(p, () => document.querySelector('#sgCard [name=p]'));
   cn = await capsNote(p, '#sgCard [name=p]'); ok(cn.on && cn.off && cn.after && cn.notes === 1, 'Caps Lock: told under the one passkey field of the door', cn);
-  await p.fill('#sgCard [name=p]', 'bram-passkey-1'); await p.click('#sgCard button[type=submit]');
+  await p.fill('#sgCard [name=p]', BRAM); await p.click('#sgCard button[type=submit]');
   ok(await refused(p, /does not open/), 'his old passkey no longer opens it');
-  await p.click('#sgCard [data-sg="back"]');
-  ok(await passkey(p, 'Bram', 'bram-passkey-2'), 'his new one does');
+  await p.click('#sgCard [data-sg="forgot"]'); await waitFor(p, () => document.querySelector('#sgCard [name=ph]')); await p.fill('#sgCard [name=ph]', bramWords.join(' ')); await p.click('#sgCard button[type=submit]');
+  ok(await refused(p, /Those words do not open/), 'and his old ten words are spent');
+  await p.click('#sgCard [data-sg="pass"]'); await p.click('#sgCard [data-sg="back"]');
+  ok(await passkey(p, 'Bram', BRAM2), 'his new one does');
   // Sign out and go on, to one who opens straight away: they go in
   await p.evaluate(() => window.__nx.door.open(true)); await sleep(700);
   await star(p, 'Eli'); ok(await card(p, /signs out first/), 'Eli, while Bram is in: Bram signs out first');
@@ -268,7 +289,7 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   ok(await menu(p, 'out'), 'Sign out');
 
   // 10. the owner's hand: Cleo to All of it and back; Bram's space started again; Ida removed
-  await passkey(p, 'Ora', 'ora-passkey-1'); await p.evaluate(() => window.__nx.room('people')); await sleep(400);
+  await passkey(p, 'Ora', ORA); await p.evaluate(() => window.__nx.room('people')); await sleep(400);
   await p.click('#rv-household [data-a="sgPick"][data-i="3"]'); await sleep(300);
   await p.click('#rv-household [data-a="sgLvl"][data-v="all"]'); await sleep(1500);
   let L2 = await p.evaluate(() => JSON.parse(localStorage.getItem('nexus-signin-people')));
@@ -280,7 +301,9 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   await p.click('#rv-household [data-a="sgReset"]'); await sleep(1500);
   all = await kept(p);
   ok(!all['nexus-signin-lock@' + bramId] && !all['nexus-signin-desk@' + bramId], 'Bram\'s space starts again, empty: his record and his space are gone');
+  ok((await p.$$eval('#rv-household .sg-words li', l => l.length)) === 5 && !!all['nexus-signin-first@' + bramId], 'and the owner is shown five new first-time words for him');
   await p.click('#rv-household [data-a="sgPick"][data-i="1"]'); await sleep(300);
+  ok(!(await p.$('#rv-household .sg-words')), 'the words are shown until another person is chosen, and kept nowhere');
   await p.click('#rv-household [data-a="sgDrop"]'); await sleep(200); await p.click('#rv-household [data-a="sgDrop"]'); await sleep(1500);
   L2 = await p.evaluate(() => JSON.parse(localStorage.getItem('nexus-signin-people'))); all = await kept(p);
   ok(L2.list.map(q => q.name).join() === 'Ora,Bram,Cleo,Eli' && !all['nexus-signin-lock@' + idaId], 'Ida removed, with what her space held', L2.list.map(q => q.name));
@@ -289,20 +312,22 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
   await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('nexus-signin-people')); o.list[2].lvl = 'all'; localStorage.setItem('nexus-signin-people', JSON.stringify(o)); sessionStorage.clear(); });
   await p.reload(); await ready(p); await sleep(800);
   ok(JSON.stringify((await stars(p)).map(x => x[0])) === '["Ora","Someone else"]', 'a list changed outside Lares: only the owner stands on the door', await stars(p));
-  await passkey(p, 'Ora', 'ora-passkey-1'); await p.evaluate(() => window.__nx.room('people')); await sleep(400);
-  ok(/Changed outside Lares/.test(await p.textContent('#rv-household')), 'People tells the owner, with a key to sign it again');
-  await p.click('#rv-household [data-a="sgResign"]'); await sleep(1500);
-  ok((await stars(p)).length === 5 && !(await p.evaluate(() => window.__sg.state().bad)), 'signed again by her: Bram, Cleo and Eli are back on the door');
+  await passkey(p, 'Ora', ORA); await p.evaluate(() => window.__nx.room('people')); await sleep(400);
+  ok(/changed outside Lares/.test(await p.textContent('#rv-household')), 'People tells the owner, with a key to put her own list back');
+  await p.click('#rv-household [data-a="sgBack"]'); await sleep(1500);
+  ok((await stars(p)).length === 5 && !(await p.evaluate(() => window.__sg.state().bad)), 'put back by her: Bram, Cleo and Eli are on the door again');
+  ok((await p.evaluate(() => JSON.parse(localStorage.getItem('nexus-signin-people')).list[2].lvl)) === 'some', 'and Cleo has the level the owner gave her, not the one written in');
   await p.evaluate(async () => { const o = JSON.parse(localStorage.getItem('nexus-signin-people')), s = crypto.subtle;
     const kp = await s.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']); o.pub = btoa(String.fromCharCode(...new Uint8Array(await s.exportKey('spki', kp.publicKey))));
-    o.list[2].lvl = 'some'; const c = JSON.stringify({ v: o.v, pub: o.pub, list: o.list.map(q => [q.id, q.name, q.lvl, q.pw, q.added]) });
+    o.list[2].lvl = 'some'; const c = JSON.stringify({ v: 2, n: o.n, g: o.g, pub: o.pub, ck: ['little', 'some', 'all'].map(l => [o.ck[l].iv, o.ck[l].ct]), list: o.list.map(q => [q.id, q.name, q.lvl, q.pw, q.added, q.ek || '', q.gr ? [q.gr.epk, q.gr.iv, q.gr.ct] : 0]) });
     o.sig = btoa(String.fromCharCode(...new Uint8Array(await s.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, new TextEncoder().encode(c)))));
     localStorage.setItem('nexus-signin-people', JSON.stringify(o)); sessionStorage.clear(); });
   await p.reload(); await ready(p); await sleep(800);
-  await passkey(p, 'Ora', 'ora-passkey-1'); await sleep(1000);
-  ok(await p.evaluate(() => window.__sg.state().bad), 'a list signed with another key: the owner\'s sign-in finds it out');
-  await p.evaluate(() => window.__nx.room('people')); await sleep(300); await p.click('#rv-household [data-a="sgResign"]'); await sleep(1500);
-  ok(!(await p.evaluate(() => window.__sg.state().bad)), 'signed again with her own key');
+  ok(JSON.stringify((await stars(p)).map(x => x[0])) === '["Ora","Someone else"]', 'a list signed with another key: found at the door, before anyone is in (from 0.12)', await stars(p));
+  await passkey(p, 'Ora', ORA); await sleep(1000);
+  ok((await p.evaluate(() => window.__sg.state().bad)) === 'other', 'and the owner\'s sign-in says it is someone else\'s');
+  await p.evaluate(() => window.__nx.room('people')); await sleep(300); await p.click('#rv-household [data-a="sgBack"]'); await sleep(1500);
+  ok(!(await p.evaluate(() => window.__sg.state().bad)), 'her own list put back');
   ok(await menu(p, 'out') && (await stars(p)).length === 5, 'a new start: the list checks out, and everyone is back on the door');
   ok(!errs.length, 'no errors on the page', errs.slice(0, 5));
   const away = asked.filter(u => !u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:') && u !== 'about:blank');
@@ -329,23 +354,23 @@ const ALL = ['home', 'backups', 'files', 'storage', 'photos', 'devices', 'people
     const f = k && JSON.parse(localStorage.getItem(k)); return f && typeof f.until === 'number' ? f.until : 0; });
   ok(until > 0, 'the wait is kept in the app\'s own store, with when it ends');
   await q.reload(); await ready(q); await q.clock.setSystemTime(until - 25000); await sleep(600);
-  await star(q, 'Cleo'); await waitFor(q, () => document.querySelector('#sgCard [name=p]')); await q.fill('#sgCard [name=p]', 'cleo-passkey-1'); await q.click('#sgCard button[type=submit]');
+  await star(q, 'Cleo'); await waitFor(q, () => document.querySelector('#sgCard [name=p]')); await q.fill('#sgCard [name=p]', CLEO); await q.click('#sgCard button[type=submit]');
   ok(await card(q, /Five wrong passkeys/), 'a new start of the page does not end the wait: even her own passkey waits');
   await q.click('#sgCard [data-sg="back"]'); await sleep(200);
-  ok(await passkey(q, 'Ora', 'ora-passkey-1'), 'meanwhile Ora goes in: the wait is Cleo\'s alone');
+  ok(await passkey(q, 'Ora', ORA), 'meanwhile Ora goes in: the wait is Cleo\'s alone');
   await q.clock.fastForward(14 * 60 * 1000); await sleep(2500);
   ok((await inNow(q)) === 'owner', 'after 14 minutes away, Ora is still in');
   ok(await restarted(q, () => q.clock.fastForward(2 * 60 * 1000)), 'after 16 minutes away, Lares locks itself (the page starts again)');
   ok((await inNow(q)) === null && await waitFor(q, () => document.querySelector('#sgCard [name=p]') && /Ora/.test(document.querySelector('#sgCard .sg-head b').textContent)), 'no one is in, and the door asks Ora for her passkey');
   ok(await said(q, /locked itself after time away/), 'and says Lares locked itself after time away');
-  await q.fill('#sgCard [name=p]', 'ora-passkey-1'); await q.click('#sgCard button[type=submit]'); await doorGone(q);
+  await q.fill('#sgCard [name=p]', ORA); await q.click('#sgCard button[type=submit]'); await doorGone(q);
   await q.click('#sgKey'); await sleep(250); await q.click('#sgMenu [data-sgm="idle"][data-v="5"]'); await sleep(300); await q.keyboard.press('Escape');
   ok(await restarted(q, () => q.clock.fastForward(6 * 60 * 1000)), 'with 5 minutes chosen, she is locked out after 6 minutes away');
   await q.click('#sgCard [data-sg="back"]'); await sleep(200);
   await star(q, 'Eli'); await doorGone(q); await q.clock.fastForward(40 * 60 * 1000); await sleep(2500);
   ok(await q.evaluate(() => { const s = window.__sg.state(); return !!s.in && s.list.list.find(x => x.id === s.in).name === 'Eli'; }), 'Eli, who opens straight away, is still in after 40 minutes away');
   ok(await menu(q, 'out'), 'Sign out');
-  await star(q, 'Cleo'); await waitFor(q, () => document.querySelector('#sgCard [name=p]')); await q.fill('#sgCard [name=p]', 'cleo-passkey-1'); await q.click('#sgCard button[type=submit]');
+  await star(q, 'Cleo'); await waitFor(q, () => document.querySelector('#sgCard [name=p]')); await q.fill('#sgCard [name=p]', CLEO); await q.click('#sgCard button[type=submit]');
   ok(await doorGone(q) && (await inNow(q)) !== null, 'after the half minute, Cleo\'s own passkey opens her space');
   ok(!(await q.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('nexus-signin-tries@')))), 'and her count of wrong passkeys is cleared');
   ok(!errs2.length, 'no errors on the page, with its clock run forward', errs2.slice(0, 5));

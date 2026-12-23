@@ -27,6 +27,9 @@ concurrency:
 
 permissions:
   contents: write
+  # GitHub's own signed record of which build made each file (from 0.12)
+  id-token: write
+  attestations: write
 
 jobs:
   mac:
@@ -67,6 +70,9 @@ jobs:
           PY
           # the build number: the version, the day and this repository's run number
           echo "LARES_BUILD=$(python3 -c 'import json;print(json.load(open("app.json")).get("version","0.1"))').$(date -u +%Y%m%d).${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: The page's own rules name every script it holds
+        run: python3 tools/seal_page.py --check
 
       - name: Install the build tools
         run: python3 -m pip install --disable-pip-version-check pyinstaller==6.22.3 pywebview==6.2.1
@@ -154,6 +160,11 @@ jobs:
         run: |
           ditto -c -k --sequesterRsrc --keepParent "dist/${APP_FILE}.app" "$RUNNER_TEMP/${APP_FILE}-${{ matrix.zip }}.zip"
           ls -la "$RUNNER_TEMP"/*.zip
+
+      - name: GitHub's record of the build that made this file
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ runner.temp }}/${{ env.APP_FILE }}-${{ matrix.zip }}.zip
 
       - name: Publish to Releases
         env:
