@@ -1,6 +1,6 @@
 LARES  |  the page's checks
 
-Seven checks, run with Node and Playwright against the page served from this folder
+Eight checks, run with Node and Playwright against the page served from this folder
 (any local web server, for example: python3 -m http.server 8195):
 
   node tests/check_page.js   http://127.0.0.1:8195/lares.html [where the pictures go]
@@ -10,6 +10,7 @@ Seven checks, run with Node and Playwright against the page served from this fol
   node tests/check_signin.js http://127.0.0.1:8195/lares.html [where the pictures go]
   node tests/check_guide.js  http://127.0.0.1:8195/lares.html [where the pictures go]
   node tests/check_keys.js   http://127.0.0.1:8195/lares.html [part ...]
+  node tests/check_sheet.js  http://127.0.0.1:8195/lares.html [part ...]
 
 check_page.js: no errors; the side bar folds away and comes back, and the fold is kept
 across a new start; the top bar's fold, and the person key, which waits for someone to be
@@ -65,6 +66,15 @@ back), older (yesterday's list put back, alone and with its mark; one who was re
 move (a household Lares 0.11 made, tests/household_0_11.json, moved over), change (a
 passkey changed), without (no worker, and no memory for Argon2id), rules (no other script
 runs, and nothing is asked of any address).
+check_sheet.js: the recovery sheet (from 0.13), and the new data key given whenever a way
+in changes. Its parts run side by side, about a minute in all, and each can be run alone:
+made (the sheet made, shown once and kept nowhere, everything sealed anew, and the seal
+opened again from the two papers by Node's own cryptography), forgotten (the ten words
+alone, slips named by their rows, another sheet, the open code in the key's place, both
+papers, Try my two papers, a sheet replaced), older (an older record put back opens nothing
+kept since), stopped (Lares stopped after each single writing of a change, and still
+whole), devices (one sheet for two devices), others (those who are not the owner), paper
+(the printed page, by day and by night, and a telephone, which does not print).
 check_guide.js: the Guide and the tour (from 0.9): the door's Take the tour and Read the
 Guide; the Guide's head, its counts and its keys; the open golden book (its contents, the
 chapter to take next and its gold plaque, its lean toward the pointer); the tour chapter

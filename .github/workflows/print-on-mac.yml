@@ -1,0 +1,30 @@
+# LARES  |  Copyright (c) 2026 Yannie D. Forest. All rights reserved.
+# NO LICENCE IS GRANTED. See LICENCE.txt.
+#
+# Prints a recovery sheet of an invented person from the Mac's own window and
+# reads the printed page back (tests/print_on_mac.py). It builds nothing,
+# publishes nothing, and can only read this repository.
+name: The recovery sheet, printed on a Mac
+on:
+  push:
+    branches: ['claude/**', main]
+    paths: ['lares.html', 'lares_app.py', 'tests/print_on_mac.py', '.github/workflows/print-on-mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: print-on-mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  print:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install --disable-pip-version-check pywebview==6.2.1
+      - run: |
+          set -o pipefail
+          python3 tests/print_on_mac.py "$RUNNER_TEMP/sheet.pdf" | tee -a "$GITHUB_STEP_SUMMARY"
