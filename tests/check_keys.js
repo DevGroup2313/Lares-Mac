@@ -55,7 +55,7 @@ const PARTS = {
     await star(p, 'You'); await sel(p, '#sgCard [name=p1]'); await p.fill('#sgCard [name=name]', 'Ora');
     const says = async v => { await p.fill('#sgCard [name=p1]', v); return p.textContent('#sgCard .sg-msg'); };
     for (const v of ['aaaaaaaa', 'elevenchars', 'aaaaaaaaaaaa', 'abababababab', 'password1234', 'P@ssw0rd2026', 'qwertyuiop123', 'letmeinletme1', 'ora ora ora 12', 'iloveyou2026!', 'azertyuiop99', 'abcdefghijkl', '123456789012', 'Lares-household', 'December1984!'])
-      { const s = await says(v); ok(s !== 'A good passkey.' && s.length > 10, 'refused: ' + v, s); }
+      { const s = await says(v); ok(s !== 'A good passkey.' && /Suggest five words$/.test(s), 'refused, and five words offered: ' + v, s); }
     for (const v of ['quiet-lantern-brook-41', 'my dog ate nine pears', 'Tr0ub4dor&3xyzK', 'vq8#Lm2!xTz9', 'le chat gris dort encore'])
       { const s = await says(v); ok(s === 'A good passkey.', 'taken: ' + v, s); }
     await p.fill('#sgCard [name=p1]', ''); const five = new Set(); for (let i = 0; i < 30; i++) { await p.evaluate(() => document.querySelector('#sgCard [data-sg="suggest"]').click()); five.add(await p.inputValue('#sgCard [name=p1]')); }
