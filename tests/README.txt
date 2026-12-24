@@ -1,6 +1,6 @@
 LARES  |  the page's checks
 
-Eight checks, run with Node and Playwright against the page served from this folder
+Nine checks, run with Node and Playwright against the page served from this folder
 (any local web server, for example: python3 -m http.server 8195):
 
   node tests/check_page.js   http://127.0.0.1:8195/lares.html [where the pictures go]
@@ -11,6 +11,7 @@ Eight checks, run with Node and Playwright against the page served from this fol
   node tests/check_guide.js  http://127.0.0.1:8195/lares.html [where the pictures go]
   node tests/check_keys.js   http://127.0.0.1:8195/lares.html [part ...]
   node tests/check_sheet.js  http://127.0.0.1:8195/lares.html [part ...]
+  node tests/check_hardware.js http://127.0.0.1:8195/lares.html [part ...]
 
 check_page.js: no errors; the side bar folds away and comes back, and the fold is kept
 across a new start; the top bar's fold, and the person key, which waits for someone to be
@@ -75,6 +76,26 @@ papers, Try my two papers, a sheet replaced), older (an older record put back op
 kept since), stopped (Lares stopped after each single writing of a change, and still
 whole), devices (one sheet for two devices), others (those who are not the owner), paper
 (the printed page, by day and by night, and a telephone, which does not print).
+check_hardware.js: hardware keys (from 0.14), with keys made of software; no real one is used.
+Its parts run side by side, a little over a minute in all, and each can be run alone:
+without (nothing asked and nothing changed for whoever has none; no word of it where the
+app cannot reach one), one (a key added, the seal opened again by Node's own cryptography,
+the key taken out), used (another's key, its PINs, a passkey changed, a key that shuts
+itself), refused (each thing that makes a new key weak; a touch), spare (a second, one
+fewer, and none), lost (the two papers), sealed (a sheet or a key taken out of the record,
+a stranger's key put in), older (a household Lares 0.13 made, tests/household_0_13.json),
+stopped and stopped2 (Lares stopped after each single writing), others (those who are not
+the owner). Every card is held against its words' contrast, by day and by night, and against
+the smallest window. PICS=<folder> keeps their pictures.
+With virtual_key.py --serve 8197 beside it and KEYS=http://127.0.0.1:8197, the same story
+goes through lares_keys.py and the computer's own smart card service.
+check_card.py: lares_keys.py alone, through a real smart card service (on Linux: pcscd and
+vsmartcard-vpcd, whose reader is given the name "Yubico YubiKey OTP+FIDO+CCID" in
+/etc/reader.conf.d/vpcd), with virtual_key.py's software key; and that key itself, held
+against Yubico's own tool with --ykman <where ykman is>.
+card_layout.py: what lares_keys.py gives the smart card service, held against the system's
+own header, compiled on the spot. key_in_window.py: a key in the app's own window, on a Mac
+or on Windows. Both run in GitHub's cloud (.github/workflows/hardware-key.yml).
 check_guide.js: the Guide and the tour (from 0.9): the door's Take the tour and Read the
 Guide; the Guide's head, its counts and its keys; the open golden book (its contents, the
 chapter to take next and its gold plaque, its lean toward the pointer); the tour chapter

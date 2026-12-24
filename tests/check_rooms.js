@@ -11,9 +11,11 @@ const ROOMS = ['backups', 'files', 'storage', 'photos', 'devices', 'people', 'aw
 const NAMES = { backups: 'Backups', files: 'Files and sync', storage: 'Storage', photos: 'Photos', devices: 'Devices', people: 'People', away: 'Away', services: 'Services',
   models: 'Models', alerts: 'Alerts', record: 'Record', security: 'Security', guide: 'Guide', settings: 'Settings' };
 (async () => {
-  const b = await pw.chromium.launch();
+  const b = await pw.chromium.launch(); const errs = [];
+  // the widths (7) run beside the rest, two at a time, each in a browser context of its own
+  const widths = Promise.all(['day', 'night'].map(async mode => { for (const w of [1440, 1000, 760, 390]) await spill(b, mode, w, errs); }));
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   // the door stands over the page at each start; these checks are of the page behind it (tests/check_door.js checks the door)
   const noDoor = async () => { await p.evaluate(() => { const d = document.getElementById('introDoor'); if (d) d.hidden = true; }); await sleep(300); };
   const fresh = async (o) => { await p.evaluate((o) => { localStorage.clear(); if (o) localStorage.setItem('nexus-preview-2', JSON.stringify(o)); }, o || null); await p.reload(); await sleep(1800); await noDoor(); };
@@ -198,25 +200,28 @@ const NAMES = { backups: 'Backups', files: 'Files and sync', storage: 'Storage',
   const after = await p.evaluate(() => ({ pal: window.__nx.st.pal, mode: window.__nx.st.mode, title: document.title, snd: localStorage.getItem('nexus_sound_2') }));
   ok(after.pal === 'lapis' && after.mode === 'day' && after.title === 'Lares', 'Settings: pressed again, every choice kept here is forgotten and Lares starts as it first was', after);
 
-  // 7. nothing spills sideways, at four widths, by day and by night: not the page, and nothing out of its panel
-  for (const mode of ['day', 'night']) for (const w of [1440, 1000, 760, 390]) {
-    await p.setViewportSize({ width: w, height: 900 }); await fresh({ motion: 'still', mode });
-    const bad = [];
-    for (const r of ROOMS.concat(['home'])) {
-      await go(r); await sleep(120);
-      const s = await p.evaluate(() => { const W = innerWidth, out = [];
-        if (document.documentElement.scrollWidth > W + 1) out.push('page ' + document.documentElement.scrollWidth);
-        document.querySelectorAll('#main .slab').forEach(sl => { const R = sl.getBoundingClientRect(); if (!R.width) return;
-          sl.querySelectorAll('*').forEach(e => { if (e.closest('.bar em,.sw em,.label')) return; const r = e.getBoundingClientRect(); if (!r.width) return;
-            if (r.right > R.right + 1 || r.left < R.left - 1) out.push((e.className && typeof e.className === 'string' ? e.className : e.tagName) + ' ' + Math.round(r.right - R.right)); }); });
-        return out.slice(0, 3); });
-      if (s.length) bad.push(r + ': ' + s.join(', '));
-    }
-    ok(bad.length === 0, 'nothing spills at ' + w + ' pixels by ' + mode, bad.slice(0, 5));
-    await go('backups'); await sleep(120); await p.screenshot({ path: OUT + 'backups_' + w + '_' + mode + '.png', fullPage: true });
-  }
-
+  await widths;
   ok(errs.length === 0, 'no errors', errs.slice(0, 5));
   console.log(pass + ' passed, ' + fail + ' failed');
   await b.close(); process.exit(fail ? 1 : 0);
 })();
+
+// 7. nothing spills sideways, at four widths, by day and by night: not the page, and nothing out of its panel
+async function spill(b, mode, w, errs) {
+  const c = await b.newContext({ viewport: { width: w, height: 900 }, deviceScaleFactor: 1 }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await p.goto(URL_); await p.evaluate(m => localStorage.setItem('nexus-preview-2', JSON.stringify({ motion: 'still', mode: m })), mode); await p.reload(); await sleep(1800); await p.evaluate(() => { const d = document.getElementById('introDoor'); if (d) d.hidden = true; }); await sleep(300);
+  const bad = [];
+  for (const r of ROOMS.concat(['home'])) {
+    await p.evaluate(r => window.__nx.room(r), r); await sleep(120);
+    const s = await p.evaluate(() => { const W = innerWidth, out = [];
+      if (document.documentElement.scrollWidth > W + 1) out.push('page ' + document.documentElement.scrollWidth);
+      document.querySelectorAll('#main .slab').forEach(sl => { const R = sl.getBoundingClientRect(); if (!R.width) return;
+        sl.querySelectorAll('*').forEach(e => { if (e.closest('.bar em,.sw em,.label')) return; const r = e.getBoundingClientRect(); if (!r.width) return;
+          if (r.right > R.right + 1 || r.left < R.left - 1) out.push((e.className && typeof e.className === 'string' ? e.className : e.tagName) + ' ' + Math.round(r.right - R.right)); }); });
+      return out.slice(0, 3); });
+    if (s.length) bad.push(r + ': ' + s.join(', '));
+  }
+  ok(bad.length === 0, 'nothing spills at ' + w + ' pixels by ' + mode, bad.slice(0, 5));
+  await p.evaluate(() => window.__nx.room('backups')); await sleep(120); await p.screenshot({ path: OUT + 'backups_' + w + '_' + mode + '.png', fullPage: true });
+  await c.close();
+}

@@ -1,0 +1,69 @@
+# LARES  |  Copyright (c) 2026 Yannie D. Forest. All rights reserved.
+# NO LICENCE IS GRANTED. See LICENCE.txt.
+#
+# Checks the hardware key's part of Lares (from 0.14) with keys made of
+# software: in the app's own window on a Mac and on Windows, against each
+# system's own smart card header, and through a real smart card service on
+# Linux with Yubico's own tool. It builds nothing, publishes nothing, and can
+# only read this repository. No real hardware key is used.
+name: The hardware key, in software
+on:
+  push:
+    branches: ['claude/**', main]
+    paths: ['lares.html', 'lares_app.py', 'lares_keys.py', 'tests/virtual_key.py', 'tests/key_in_window.py', 'tests/card_layout.py', 'tests/check_card.py', '.github/workflows/hardware-key.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hardware-key-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  window:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check pywebview==6.2.1 cryptography
+      - name: The smart card service's own header
+        run: |
+          set -o pipefail
+          python tests/card_layout.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: A key in the window
+        if: always()
+        run: |
+          set -o pipefail
+          python tests/key_in_window.py | tee -a "$GITHUB_STEP_SUMMARY"
+  service:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pcscd vsmartcard-vpcd libpcsclite-dev swig gcc
+          python3 -m pip install --disable-pip-version-check cryptography yubikey-manager==5.9.2
+          # the virtual reader is given a YubiKey's reader's name
+          sudo sed -i 's/"Virtual PCD"/"Yubico YubiKey OTP+FIDO+CCID"/' /etc/reader.conf.d/vpcd
+          sudo systemctl stop pcscd.socket pcscd.service || true
+          sudo sh -c 'pcscd --foreground --disable-polkit > /tmp/pcscd.log 2>&1 &'
+          sleep 3
+      - run: |
+          set -o pipefail
+          python3 tests/card_layout.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tests/check_card.py --ykman "$(command -v ykman)" | tee check.txt
+          tail -1 check.txt >> "$GITHUB_STEP_SUMMARY"

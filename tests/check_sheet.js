@@ -69,7 +69,7 @@ const PARTS = {
     const spki = nc.createPublicKey({ key: Buffer.from(r.sh.epk, 'base64'), format: 'der', type: 'spki' }).export({ format: 'jwk' }), z = e.computeSecret(Buffer.concat([Buffer.from([4]), Buffer.from(spki.x, 'base64url'), Buffer.from(spki.y, 'base64url')]));
     const open = (key, aad, o) => { const c = Buffer.from(o.ct, 'base64'), g = nc.createDecipheriv('aes-256-gcm', key, Buffer.from(o.iv, 'base64')); g.setAAD(Buffer.from(aad)); g.setAuthTag(c.subarray(-16)); return Buffer.concat([g.update(c.subarray(0, -16)), g.final()]); };
     const two = (a, b) => Buffer.from(nc.hkdfSync('sha256', Buffer.concat([a, b]), Buffer.alloc(32), 'nexus-two @owner ' + r.sh.epk + ' ' + r.sh.x, 32)), refused = f => { try { f(); return false; } catch (x) { return true; } };
-    const dek = open(two(k1, z), 'nexus-lock recovery2 @owner', r); ok(open(dek, 'nexus-lock check @owner', b.check).toString() === 'nexus-lock-check v1', 'Node\'s own cryptography opens the space from the two papers, by the way described');
+    const dek = open(two(k1, z), 'nexus-lock recovery2 @owner', r); ok(open(dek, 'nexus-lock check @owner', b.check).toString().split('\n')[0] === 'nexus-lock-check v1', 'Node\'s own cryptography opens the space from the two papers, by the way described');
     ok(refused(() => open(k1, 'nexus-lock recovery @owner', r)) && refused(() => open(two(k1, Buffer.alloc(32)), 'nexus-lock recovery2 @owner', r)) && refused(() => open(two(Buffer.alloc(32), z), 'nexus-lock recovery2 @owner', r)), 'and with the words alone, or the sheet alone, it does not');
     ok(e.getPublicKey().subarray(1, 33).toString('base64') === r.sh.x && (e.getPublicKey()[64] & 1) === 0, 'the open half kept is the sheet\'s own'); },
 
