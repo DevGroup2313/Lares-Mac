@@ -14,6 +14,9 @@ on:
       - 'lares.html'
       - 'lares_app.py'
       - 'lares_keys.py'
+      - 'lares_vault.py'
+      - 'lares_enclave.swift'
+      - 'lares_enclave_door.swift'
       - 'lares.spec'
       - 'lares.icns'
       - 'app.json'
@@ -78,6 +81,9 @@ jobs:
       - name: Install the build tools
         run: python3 -m pip install --disable-pip-version-check pyinstaller==6.22.3 pywebview==6.2.1
 
+      - name: The way to the Mac's security chip (from 0.15)
+        run: bash tools/build_enclave.sh
+
       - name: The app's own test, before it is built (its page and its server)
         run: |
           python3 lares_app.py --selftest "$RUNNER_TEMP/source-test.json" || true
@@ -105,6 +111,8 @@ jobs:
           print("### Mac (%s): the built app's test %s" % (os.environ.get("LARES_CHIP", ""), "passed" if r.get("ok") else "FAILED"))
           print("* Page served: %s (%s bytes); title, sounds and drawings inside: %s, %s, %s" % (r.get("page_status"), r.get("page_bytes"), r.get("title_ok"), r.get("sound_ok"), r.get("drawing_ok")))
           print("* Refuses other addresses and other files: %s, %s" % (r.get("foreign_host_refused"), r.get("other_files_refused")))
+          s = r.get("store") or {}
+          print("* The Mac's security chip (from 0.15): %s" % ("it seals, opens, and refuses what was changed: %s, %s" % (s.get("opens"), s.get("refuses")) if s.get("on") else "this Mac in the cloud has none that answers; its part of the app is inside: %s" % s.get("library")))
           print("* Window: %s %s" % (r.get("window_kind") or "", r.get("webview") or r.get("webview_error") or ""))
           PY
           python3 -c "import json,sys;sys.exit(0 if json.load(open(sys.argv[1])).get('ok') else 1)" "$RUNNER_TEMP/selftest.json" \

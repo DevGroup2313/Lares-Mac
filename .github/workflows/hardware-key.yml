@@ -4,13 +4,15 @@
 # Checks the hardware key's part of Lares (from 0.14) with keys made of
 # software: in the app's own window on a Mac and on Windows, against each
 # system's own smart card header, and through a real smart card service on
-# Linux with Yubico's own tool. It builds nothing, publishes nothing, and can
-# only read this repository. No real hardware key is used.
+# Linux with Yubico's own tool. No real hardware key is used. From 0.15 it also
+# tries the computer's own protected store in the app's own window, and there
+# the store is the real one. It publishes nothing, and can only read this
+# repository.
 name: The hardware key, in software
 on:
   push:
     branches: ['claude/**', main]
-    paths: ['lares.html', 'lares_app.py', 'lares_keys.py', 'tests/virtual_key.py', 'tests/key_in_window.py', 'tests/card_layout.py', 'tests/check_card.py', '.github/workflows/hardware-key.yml']
+    paths: ['lares.html', 'lares_app.py', 'lares_keys.py', 'lares_vault.py', 'lares_enclave.swift', 'lares_enclave_door.swift', 'tools/build_enclave.sh', 'tests/virtual_key.py', 'tests/key_in_window.py', 'tests/store_in_window.py', 'tests/card_layout.py', 'tests/check_card.py', '.github/workflows/hardware-key.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,6 +47,14 @@ jobs:
         run: |
           set -o pipefail
           python tests/key_in_window.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The way to the Mac's security chip
+        if: always() && runner.os == 'macOS'
+        run: bash tools/build_enclave.sh
+      - name: The computer's own store in the window
+        if: always()
+        run: |
+          set -o pipefail
+          python tests/store_in_window.py | tee -a "$GITHUB_STEP_SUMMARY"
   service:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

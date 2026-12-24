@@ -114,3 +114,19 @@ check_guide.js goes in by the door's own keys.
 Each line says PASS or FAIL; the last line counts them. They use the page's example
 home only (invented devices) and, for the sign-in, an invented household (Ora, Bram,
 Cleo, Ida and Eli; for the Guide, Mira, Pip and Wren); they read and write nothing of anyone's.
+check_store.js: the device's own protected store (from 0.15), with a device made of software
+round the page; no real one is used. Run its parts in three goes, each a minute or a little
+more: moved, copied, turned and slow; face, lost and taken; ways, without, stopped, stopped2
+and stopped3. moved (a household of 0.14 whose Cleo opens straight away: her key sealed by
+the tablet, her pair and the levels' keys changed at the owner's next going in, and what an
+old copy of the files opens now), copied (the files on another device open nothing of hers;
+started again; removed, and forgotten by the tablet), turned (from opening straight away to
+a passkey, and back), slow (the app slow to answer), face (Face ID beside the passkey: the
+sheet first, put away, refused, shut, a copy on another iPhone, the seal opened by Node's
+own cryptography, taken away), lost (Face ID set up anew; the two papers; a passkey and a
+sheet changed), taken (the half taken out of the record by one who can write the files),
+ways (Touch ID, a code, a fingerprint, a tablet that cannot ask), without (a device with no
+code; a Mac, a Windows computer, a Mac without the chip), stopped to stopped3 (Lares stopped
+after each single writing). Each card is read by day and by night.
+store_in_window.py: the computer's own store (from 0.15) in the app's own window, on a Mac or
+on Windows, with the system's real store; run by .github/workflows/hardware-key.yml.

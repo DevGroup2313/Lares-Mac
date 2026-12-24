@@ -39,7 +39,10 @@ for _f in ('app.json', 'LICENCE.txt', 'THIRD_PARTY_NOTICES.txt', 'lares.png'):
 ICON = 'lares.icns' if os.path.isfile(os.path.join(SPECPATH, 'lares.icns')) else None
 
 extra_datas = []
-extra_binaries = []
+# the way to the Mac's security chip (from 0.15), made by tools/build_enclave.sh
+if not os.path.isfile(os.path.join(SPECPATH, 'liblares_enclave.dylib')):
+    raise SystemExit('liblares_enclave.dylib is not made yet: run tools/build_enclave.sh first')
+extra_binaries = [('liblares_enclave.dylib', '.')]
 extra_hidden = []
 # pywebview loads its own JavaScript from disk while a window opens, so those files travel inside the app;
 # collect_all takes a package's modules, data and binaries together, and skips a package that is absent

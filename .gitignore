@@ -2,6 +2,7 @@
 build/
 dist/
 *.app/
+liblares_enclave.dylib
 __pycache__/
 selftest.json
 lares.log
