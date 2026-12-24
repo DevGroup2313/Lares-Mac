@@ -96,6 +96,11 @@ OPEN = """until(function(){return window.__sg&&window.__sg.ready&&q('#ndStars .s
 return until(function(){return gone()||said()&&!q('#sgCard .sg-busy');});}).then(function(){o.said=said();end();}).catch(end);"""
 
 
+# for a failure: what the page sees of the way to the program, and what a call says (0.5 is no number of a question, so nothing answers it)
+PROBE = """(function(){var v=window.pywebview,c=window.chrome,r={pywebview:typeof v,platform:v&&v.platform,call:v&&typeof v._jsApiCallback,stringify:v&&typeof v.stringify,chrome:typeof c,webview:c&&typeof c.webview,again:window.__sg&&!!window.__sg.keyReader};
+try{v._jsApiCallback('_key',['look',{},0.5],'x');r.tried='no error';}catch(e){r.tried=String(e)+' '+String(e.stack).slice(0,400);}return JSON.stringify(r);})()"""
+
+
 def page(w, js):
     got = w.run_js(js)
     for _ in range(3):
@@ -141,6 +146,9 @@ def drive(w, soft):
         R["a wrong PIN is told, with the tries left"] = "2 tries are left" in str(t.get("wrong"))
         R["the key is added, from the window, by its PIN"] = (t.get("st") or {}).get("keys") == 1 and not t.get("error")
         R["the page holds no copy of what it may call"] = t.get("api") == 0
+        if t.get("error"):
+            SAID["the way to the program"] = page(w, PROBE)
+            return done()
         R["locked"] = anew(w, lambda: w.run_js("window.__sg.leave('lock','owner');")) is not None
         t = act(w, "with the key", OPEN)
         R["passkey, key and PIN open the space"] = (t.get("st") or {}).get("in") == "owner" and not t.get("error")
