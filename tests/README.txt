@@ -130,3 +130,5 @@ code; a Mac, a Windows computer, a Mac without the chip), stopped to stopped3 (L
 after each single writing). Each card is read by day and by night.
 store_in_window.py: the computer's own store (from 0.15) in the app's own window, on a Mac or
 on Windows, with the system's real store; run by .github/workflows/hardware-key.yml.
+enclave_next.py: what a Mac's security chip sealed for one version of Lares opens for the next
+(from 0.15): another program, under another name and signature, is given it. Run there too.
