@@ -1,0 +1,21 @@
+# For a while only (tests/way_out.py says why).
+name: The way out on Windows
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tests/way_out.py', '.github/workflows/way-out.yml']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check pywebview==6.2.1
+      - run: python tests/way_out.py
