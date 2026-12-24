@@ -133,3 +133,5 @@ store_in_window.py: the computer's own store (from 0.15) in the app's own window
 on Windows, with the system's real store; run by .github/workflows/hardware-key.yml.
 enclave_next.py: what a Mac's security chip sealed for one version of Lares opens for the next
 (from 0.15): another program, under another name and signature, is given it. Run there too.
+enclave_asks.py: the keys that ask for a face, a finger or the code, on a real Mac's chip with
+nobody to answer: made, and shut (Apple's simulator of an iPhone makes none, so it cannot say)
