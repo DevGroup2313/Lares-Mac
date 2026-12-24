@@ -124,7 +124,8 @@ started again; removed, and forgotten by the tablet), turned (from opening strai
 a passkey, and back), slow (the app slow to answer), face (Face ID beside the passkey: the
 sheet first, put away, refused, shut, a copy on another iPhone, the seal opened by Node's
 own cryptography, taken away), lost (Face ID set up anew; the two papers; a passkey and a
-sheet changed), taken (the half taken out of the record by one who can write the files),
+sheet changed), cut (a tablet switched off before its files are written down; its code taken away altogether),
+taken (the half taken out of the record by one who can write the files),
 ways (Touch ID, a code, a fingerprint, a tablet that cannot ask), without (a device with no
 code; a Mac, a Windows computer, a Mac without the chip), stopped to stopped3 (Lares stopped
 after each single writing). Each card is read by day and by night.
