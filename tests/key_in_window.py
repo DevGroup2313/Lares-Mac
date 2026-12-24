@@ -101,6 +101,18 @@ PROBE = """(function(){var v=window.pywebview,c=window.chrome,r={pywebview:typeo
 try{v._jsApiCallback('_key',['look',{},0.5],'x');r.tried='no error';}catch(e){r.tried=String(e)+' '+String(e.stack).slice(0,400);}return JSON.stringify(r);})()"""
 
 
+READY = """JSON.stringify({ok:!!(window.__sg&&window.__sg.ready&&window.pywebview&&(window.pywebview.platform!=='edgechromium'||(window.chrome&&window.chrome.webview)))})"""
+BRIDGES = []
+
+
+class Kept(lares_app.Bridge):
+    """The app's own bridge, kept where the test can ask how it went."""
+
+    def __init__(self, url):
+        super().__init__(url)
+        BRIDGES.append(self)
+
+
 def page(w, js):
     got = w.run_js(js)
     for _ in range(3):
@@ -139,7 +151,13 @@ def anew(w, do, limit=60):
 
 def drive(w, soft):
     try:
-        time.sleep(3)
+        # the page at its door, with its way to the program (which Lares brings back by a new start where Windows' web view opened without it)
+        t0 = time.time()
+        while time.time() - t0 < 60 and page(w, READY) != {"ok": True}:
+            time.sleep(0.2)
+        time.sleep(1.5)
+        R["the page has its way to the program"] = page(w, READY) == {"ok": True}
+        SAID["new starts it took"] = BRIDGES[0].anew
         key = virtual_key.Key(pin=b"314159").make(touch=2)
         soft.key = key
         t = act(w, "a key added", FIRST)
@@ -175,10 +193,11 @@ def drive(w, soft):
 
 
 def done():
-    ok = len(R) == 10 and all(R.values())
+    ok = len(R) == 11 and all(R.values())
     print("### A hardware key in the app's own window (%s): %s" % (sys.platform, "passed" if ok else "FAILED"))
     for k, v in R.items():
         print("* %s: %s" % (k, "yes" if v else "NO"))
+    print("* new starts the page needed for it: %s" % SAID.get("new starts it took"))
     if not ok:
         print("* What was seen: %s" % json.dumps(SAID)[:3000])
     sys.stdout.flush()
@@ -188,6 +207,7 @@ def done():
 def main():
     soft = lares_keys._LIB = Soft()
     httpd, port = lares_app.serve()
+    lares_app.Bridge = Kept
     w = lares_app.window("http://127.0.0.1:%d/%s" % (port, lares_app.PAGE))
 
     def late():
