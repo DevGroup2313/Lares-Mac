@@ -33,7 +33,8 @@ APP_VERSION = str(_cfg.get('version') or '0.1')
 APP_BUILD = os.environ.get('LARES_BUILD') or APP_VERSION
 
 _own = [('lares.html', '.')]
-for _f in ('app.json', 'LICENCE.txt', 'THIRD_PARTY_NOTICES.txt', 'lares.png'):
+# 0.16: lares.icns beside the program as well, for the app to give itself as its own icon on macOS 26 (lares_app.py, SEAL)
+for _f in ('app.json', 'LICENCE.txt', 'THIRD_PARTY_NOTICES.txt', 'lares.png', 'lares.icns'):
     if os.path.isfile(os.path.join(SPECPATH, _f)):
         _own.append((_f, '.'))
 ICON = 'lares.icns' if os.path.isfile(os.path.join(SPECPATH, 'lares.icns')) else None

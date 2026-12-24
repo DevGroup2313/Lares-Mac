@@ -135,3 +135,5 @@ enclave_next.py: what a Mac's security chip sealed for one version of Lares open
 (from 0.15): another program, under another name and signature, is given it. Run there too.
 enclave_asks.py: the keys that ask for a face, a finger or the code, on a real Mac's chip with
 nobody to answer: made, and shut (Apple's simulator of an iPhone makes none, so it cannot say)
+window_seal.py: the window's size kept from one start to the next, and the knot as each copy's own icon on a
+Mac with macOS 26 (from 0.16), with the window and the screen stood in for: python3 -I tests/window_seal.py
