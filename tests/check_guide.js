@@ -195,7 +195,7 @@ const everyPart = p => p.evaluate(async () => { const out = [];
   await next(p); ok(await at(p, 'home.words'), 'chapter 2: How the house is'); await next(p); ok(await at(p, 'home.sphere'), 'the sphere');
   await next(p); ok(await at(p, 'home.steps'), 'the four steps'); await sleep(2600); ok(await said(p, /./), 'a step pressed: its note');
   await next(p); ok(await at(p, 'home.devices'), 'your devices'); await sleep(400);
-  ok((await S(p)).tab === 'all', 'the tour shows every device'); await sleep(1700);
+  ok((await S(p)).tab === 'all', 'the tour shows every device'); for (let i = 0; i < 40 && (await S(p)).sel !== 3; i++) await sleep(200); await sleep(1700); // the press comes when it comes; then it must stay
   ok((await S(p)).sel === 3, 'and presses one: the iPhone, which stays in hand (the walk of the step Copy ends with its stop)', (await S(p)).sel);
   t = await tourSet(p); ok(t.ov === 0 && await ringed(p, '#home .panels > section:first-child'), 'the ring round the list, the card off it', t);
   await next(p); ok(await inter(p), 'Home done'); await next(p); ok(await at(p, 'top.bar'), 'chapter 3: the top bar');
