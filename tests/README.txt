@@ -1,6 +1,6 @@
 LARES  |  the page's checks
 
-Nine checks, run with Node and Playwright against the page served from this folder
+Ten checks, run with Node and Playwright against the page served from this folder
 (any local web server, for example: python3 -m http.server 8195):
 
   node tests/check_page.js   http://127.0.0.1:8195/lares.html [where the pictures go]
@@ -12,6 +12,7 @@ Nine checks, run with Node and Playwright against the page served from this fold
   node tests/check_keys.js   http://127.0.0.1:8195/lares.html [part ...]
   node tests/check_sheet.js  http://127.0.0.1:8195/lares.html [part ...]
   node tests/check_hardware.js http://127.0.0.1:8195/lares.html [part ...]
+  node tests/check_author_studio.js http://127.0.0.1:8195/lares.html [where the pictures go]
 
 check_page.js: no errors; the side bar folds away and comes back, and the fold is kept
 across a new start; the top bar's fold, and the person key, which waits for someone to be
@@ -77,6 +78,10 @@ kept since), stopped (Lares stopped after each single writing of a change, and s
 whole), devices (one sheet for two devices), others (those who are not the owner), paper
 (the printed page, by day and by night, and a telephone, which does not print).
 check_hardware.js: hardware keys (from 0.14), with keys made of software; no real one is used.
+check_author_studio.js: Lares' own Author Studio (from 0.17): its key beside Display; the three rooms; the room making way; a key of
+the top bar chosen, its menu shut; Rewrite; a count and a device of the household left alone; Add after; the look in Lares' gold, clear
+of the bar and the part; a key moved; Around it; Delete; Copy and Paste; Undo; another room with its own change; a part of the side list
+chosen from the studio's list; Changes; Versions; every change taken back; kept over a reload; by Night; the version 0.17.
 Its parts run side by side, a little over a minute in all, and each can be run alone:
 without (nothing asked and nothing changed for whoever has none; no word of it where the
 app cannot reach one), one (a key added, the seal opened again by Node's own cryptography,

@@ -185,7 +185,7 @@ ok('res["window"]["ok"]' in src and 'res.get("seal_ok", True)' in src, "the buil
 spec = open(os.path.join(ROOT, "lares.spec"), encoding="utf-8").read()
 ok("'lares.png', 'lares.icns'):" in spec, "the Mac build puts lares.icns beside the program, where here() finds it")
 ok("ICON = 'lares.icns'" in spec, "and the app's shipped icon is still lares.icns")
-ok(json.load(open(os.path.join(ROOT, "app.json"), encoding="utf-8"))["version"] == L.VERSION == "0.16", "app.json and the program say 0.16")
+ok(json.load(open(os.path.join(ROOT, "app.json"), encoding="utf-8"))["version"] == L.VERSION == "0.17", "app.json and the program say 0.17")
 
 shutil.rmtree(tmp, ignore_errors=True)
 print("%d passed, %d failed" % (passed, failed))

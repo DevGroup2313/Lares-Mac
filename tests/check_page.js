@@ -16,7 +16,9 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FA
   const keys = await p.evaluate(() => [...document.querySelectorAll('#topTools > *')].map(k => ({ id: k.id, h: Math.round(k.getBoundingClientRect().height), vis: getComputedStyle(k).display !== 'none', text: k.innerText.trim() })));
   // the person key (from 0.8) stands in the cluster only while someone is in (tests/check_signin.js checks it then)
   const shown = keys.filter(k => k.id !== 'sgKey'), person = keys.find(k => k.id === 'sgKey');
-  ok(shown.length === 8 && shown.every(k => k.vis) && !!person && !person.vis, 'eight keys in the cluster, all shown; the person key waits for someone to be in', keys.map(k => k.id + ':' + k.text));
+  // from 0.17 the Author Studio's own key stands in the cluster too, just before Display (tests/check_author_studio.js checks it)
+  const ids = shown.map(k => k.id), au = ids.indexOf('lrAuKey');
+  ok(shown.length === 9 && shown.every(k => k.vis) && !!person && !person.vis && au >= 0 && ids[au + 1] === 'dispKey', 'nine keys in the cluster, the Author Studio\'s beside Display, all shown; the person key waits for someone to be in', keys.map(k => k.id + ':' + k.text));
   ok(shown.filter(k => k.id !== 'topChevron').every(k => k.h === 21), 'every key is 21 pixels tall', shown.map(k => k.h));
   // the side folds
   const side0 = await box('#side'), main0 = await box('#main');
